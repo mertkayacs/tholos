@@ -1,4 +1,4 @@
-FROM python:3.12-slim AS builder
+FROM python:3.15-slim AS builder
 COPY --from=ghcr.io/astral-sh/uv:0.11.17 /uv /usr/local/bin/uv
 ENV UV_PROJECT_ENVIRONMENT=/opt/venv UV_PYTHON_DOWNLOADS=0
 WORKDIR /build
@@ -6,7 +6,7 @@ COPY pyproject.toml uv.lock LICENSE ./
 COPY tholos/ ./tholos/
 RUN uv sync --locked --no-dev --no-editable --no-cache
 
-FROM python:3.12-slim
+FROM python:3.15-slim
 RUN groupadd --gid 10001 tholos \
     && useradd --uid 10001 --gid tholos --no-log-init --no-create-home \
         --home-dir /data --shell /usr/sbin/nologin tholos \
