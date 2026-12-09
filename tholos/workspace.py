@@ -124,6 +124,8 @@ def save_model(
     if (
         json_mode not in {"schema", "object", "none"}
         or max_tokens < 1
+        or not math.isfinite(temperature)
+        or temperature < 0
         or not math.isfinite(timeout)
         or timeout <= 0
     ):

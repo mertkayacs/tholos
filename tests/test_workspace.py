@@ -74,6 +74,23 @@ def test_model_timeout_validation(db, timeout):
     assert w.list_models(db) == []
 
 
+@pytest.mark.parametrize("temperature", [-0.1, float("nan"), float("inf"), -float("inf")])
+def test_model_temperature_validation(db, temperature):
+    with pytest.raises(ValueError, match="Invalid model settings"):
+        w.save_model(
+            db, None, "Local", "http://localhost/v1", "small", None, "schema", temperature, 512
+        )
+    assert w.list_models(db) == []
+
+
+@pytest.mark.parametrize("temperature", [0, 1.5])
+def test_model_temperature_storage(db, temperature):
+    mid = w.save_model(
+        db, None, "Local", "http://localhost/v1", "small", None, "schema", temperature, 512
+    )
+    assert w.get_model(db, mid)["temperature"] == temperature
+
+
 def test_default_home(tmp_path, monkeypatch):
     monkeypatch.setenv("THOLOS_HOME", str(tmp_path / "home"))
     connection = connect()

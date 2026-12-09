@@ -128,7 +128,7 @@ Assistants that run on a schedule need shared records and clear permissions, and
 **Models**
 
 - Any OpenAI-compatible chat completions server, such as llama.cpp, Ollama or a hosted API with a key.
-- JSON schema decoding with llama.cpp, JSON mode with Ollama, and local validation of every step. Each model profile sets its endpoint, model name, API key, JSON mode, temperature, max tokens and timeout (120 seconds by default).
+- JSON schema decoding with llama.cpp, JSON mode with Ollama, and local validation of every step. Each model profile sets its endpoint, model name, API key, JSON mode, temperature (finite and non-negative), max tokens and timeout (120 seconds by default).
 - **Detect** finds Ollama on port 11434 and llama-server on port 8080.
 
 **Security**

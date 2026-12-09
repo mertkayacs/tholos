@@ -206,6 +206,32 @@ def test_model_timeout_rejects_invalid_values(client, side, timeout):
     assert "must be numbers" in response.text or "Invalid model settings" in response.text
 
 
+@pytest.mark.parametrize("temperature", ["-0.1", "nan", "inf", "-inf"])
+def test_model_temperature_rejects_invalid_values(client, side, temperature):
+    response = post(client, "/settings/models", {
+        "name": "Local", "base_url": "http://localhost/v1", "model": "small",
+        "temperature": temperature,
+    })
+    assert response.status_code == 200
+    assert "Invalid model settings" in response.text
+    assert w.list_models(side) == []
+
+
+@pytest.mark.parametrize("temperature", ["0", "1.5"])
+def test_model_temperature_save_and_preserve_on_error(client, side, temperature):
+    values = {
+        "name": "Local", "base_url": "http://localhost/v1", "model": "small",
+        "temperature": temperature,
+    }
+    assert post(client, "/settings/models", values).status_code == 200
+    saved = w.list_models(side)[0]
+    assert saved["temperature"] == float(temperature)
+    response = post(client, "/settings/models", values | {"id": saved["id"], "temperature": "-1"})
+    assert response.status_code == 200
+    assert "Invalid model settings" in response.text
+    assert w.get_model(side, saved["id"]) == saved
+
+
 def test_duplicate_table_shows_form_error(client, side):
     assert post(client, "/tables", {"name": "leads", "columns": "title"}).status_code == 200
     response = post(client, "/tables", {"name": "leads", "columns": "title"})
