@@ -282,6 +282,8 @@ def test_export(db):
         "mon,mon 10:00",
         "daily 9:00",
         "MON 09:00",
+        "999999999h",
+        "999999999m",
     ],
 )
 def test_invalid_schedule(every):
