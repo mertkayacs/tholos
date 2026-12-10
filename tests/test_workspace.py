@@ -291,6 +291,20 @@ def test_invalid_schedule(every):
         w.parse_every(every)
 
 
+@pytest.mark.parametrize("prompt", ["", "   ", "\n\t "])
+def test_blank_schedule_prompt_is_rejected(db, prompt):
+    aid = w.save_agent(db, None, "Scout", "You check sources.", None, ["finish"])
+    with pytest.raises(ValueError, match="prompt"):
+        w.save_schedule(db, None, aid, "30m", prompt)
+    assert w.list_schedules(db) == []
+
+
+def test_valid_schedule_prompt_is_saved_unchanged(db):
+    aid = w.save_agent(db, None, "Scout", "You check sources.", None, ["finish"])
+    w.save_schedule(db, None, aid, "30m", "Check the inbox")
+    assert w.list_schedules(db)[0]["prompt"] == "Check the inbox"
+
+
 def test_schedules_and_dst():
     start = datetime(2026, 10, 2, 10, 0, tzinfo=UTC)
     assert w.parse_every("5m")(start) == start + timedelta(minutes=5)

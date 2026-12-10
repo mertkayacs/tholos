@@ -256,6 +256,8 @@ def list_schedules(db: DB, agent_id: int | None = None) -> list[dict]:
 def save_schedule(
     db: DB, id: int | None, agent_id: int, every: str, prompt: str, enabled: bool = True
 ) -> int:
+    if not prompt.strip():
+        raise ValueError("A schedule needs a prompt")
     next_at = parse_every(every)(clock.now().astimezone(timezone(db))).astimezone(UTC)
     with tx(db):
         return db.execute(

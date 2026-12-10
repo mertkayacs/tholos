@@ -333,6 +333,35 @@ def test_schedule_add_rejects_overflowing_interval(client, side):
     assert "Schedule interval must be at most 366 days" in response.text
 
 
+@pytest.mark.parametrize("prompt", ["", "   "])
+def test_schedule_add_rejects_blank_prompt(client, side, prompt):
+    agent_id = seed(side)
+    response = post(
+        client,
+        "/agents/Scout/schedules",
+        {"every": "2h", "prompt": prompt, "enabled": "1"},
+    )
+    assert response.status_code == 200
+    add_form = response.text.split("<h3>Add a schedule</h3>", 1)[1]
+    assert "A schedule needs a prompt" in add_form
+    assert 'value="2h"' in add_form
+    assert [s["prompt"] for s in w.list_schedules(side, agent_id)] == ["Check the sources"]
+
+
+def test_schedule_edit_rejects_blank_prompt(client, side):
+    agent_id = seed(side)
+    schedule_id = w.list_schedules(side, agent_id)[0]["id"]
+    response = post(
+        client,
+        f"/schedules/{schedule_id}/edit",
+        {"every": "30m", "prompt": "   ", "enabled": "1"},
+    )
+    assert response.status_code == 200
+    edit_forms = response.text.split("<h3>Add a schedule</h3>", 1)[0]
+    assert "A schedule needs a prompt" in edit_forms
+    assert w.list_schedules(side, agent_id)[0]["prompt"] == "Check the sources"
+
+
 def test_empty_table_has_grid_empty_state(client, side):
     w.create_table(side, "empty", ["title", "score"], "you")
     response = client.get("/tables/empty")
