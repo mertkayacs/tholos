@@ -203,9 +203,14 @@ def delete_agent(db: DB, id: int) -> None:
 def parse_every(every: str) -> Callable[[datetime], datetime]:
     interval = re.fullmatch(r"(\d+)([mh])", every.strip())
     if interval:
-        minutes = int(interval[1]) * (60 if interval[2] == "h" else 1)
+        digits = interval[1].lstrip("0") or "0"
+        if len(digits) > 6:
+            raise ValueError("Schedule interval must be at most 366 days")
+        minutes = int(digits) * (60 if interval[2] == "h" else 1)
         if minutes < 5:
             raise ValueError("Schedule interval must be at least 5 minutes")
+        if minutes > 366 * 24 * 60:
+            raise ValueError("Schedule interval must be at most 366 days")
 
         def next_interval(dt: datetime) -> datetime:
             return (dt.astimezone(UTC) + timedelta(minutes=minutes)).astimezone(dt.tzinfo)
