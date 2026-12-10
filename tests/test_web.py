@@ -322,6 +322,17 @@ def test_schedule_add_validation_preserves_unchecked_enabled(client, side):
     assert 'name="enabled" value="1" checked>' in fresh_add_form
 
 
+def test_schedule_add_rejects_overflowing_interval(client, side):
+    seed(side)
+    response = post(
+        client,
+        "/agents/Scout/schedules",
+        {"every": "999999999h", "prompt": "Check the sources", "enabled": "1"},
+    )
+    assert response.status_code == 200
+    assert "Schedule interval must be at most 366 days" in response.text
+
+
 def test_empty_table_has_grid_empty_state(client, side):
     w.create_table(side, "empty", ["title", "score"], "you")
     response = client.get("/tables/empty")
