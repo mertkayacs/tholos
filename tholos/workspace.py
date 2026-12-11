@@ -281,6 +281,8 @@ def add_task(
     created_by: str = "you",
     parent_id: int | None = None,
 ) -> int:
+    if not title.strip():
+        raise ValueError("A task title is required")
     if len(title) > 200:
         raise ValueError("A task title is limited to 200 characters")
     if len(details) > 2000:

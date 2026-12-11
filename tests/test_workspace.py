@@ -336,6 +336,10 @@ def test_length_caps_reject_oversized_input(db):
     w.add_task(db, "t" * 200, "d" * 2000)
     with pytest.raises(ValueError, match="title is limited to 200"):
         w.add_task(db, "t" * 201, "d")
+    with pytest.raises(ValueError, match="title is required"):
+        w.add_task(db, "", "d")
+    with pytest.raises(ValueError, match="title is required"):
+        w.add_task(db, "   ", "d")
     with pytest.raises(ValueError, match="details are limited to 2000"):
         w.add_task(db, "t", "d" * 2001)
     assert len(w.list_tables(db)) == 1 and len(w.list_notes(db)) == 2

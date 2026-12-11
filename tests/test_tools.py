@@ -88,6 +88,15 @@ def test_tool_errors(db, context, name, args):
     assert "error" in tools.run_tool(db, run, agent, name, args)
 
 
+def test_task_add_blank_title_creates_nothing(db, context):
+    run, agent = context
+    result = tools.run_tool(
+        db, run, agent, "task_add", {"to": "Writer", "title": "   ", "details": ""}
+    )
+    assert "error" in result
+    assert w.list_tasks(db) == []
+
+
 def test_limits(db, context):
     run, agent = context
     w.create_table(db, "t", ["text"], "you")
