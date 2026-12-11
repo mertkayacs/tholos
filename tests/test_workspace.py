@@ -250,6 +250,13 @@ def test_notes(db):
         w.search(db, '"')
 
 
+@pytest.mark.parametrize("query", ["follow-up", "example.com", "C++"])
+def test_search_plain_terms_with_punctuation(db, query):
+    w.write_note(db, query, "Exact punctuation", "you")
+
+    assert w.search(db, query)[0]["title"] == query
+
+
 def test_export(db):
     w.create_table(db, "prices", ["=header", "value"], "you")
     w.add_rows(

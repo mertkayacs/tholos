@@ -663,15 +663,25 @@ def recent_changes(
 
 
 def search(db: DB, query: str, limit: int = 20) -> list[dict]:
-    try:
+    def run(match: str) -> list[dict]:
         return _many(
             db,
             "SELECT kind,ref,title,snippet(search,3,'','', '...',24) AS snippet "
             "FROM search WHERE search MATCH ? ORDER BY rank LIMIT ?",
-            (query, limit),
+            (match, limit),
         )
+
+    try:
+        return run(query)
     except sqlite3.OperationalError as exc:
-        raise ValueError("Invalid search query") from exc
+        terms = query.split()
+        if not terms or not any(character.isalnum() for character in query):
+            raise ValueError("Invalid search query") from exc
+        quoted = ['"' + term.replace('"', '""') + '"' for term in terms]
+        try:
+            return run(" ".join(quoted))
+        except sqlite3.OperationalError as fallback_exc:
+            raise ValueError("Invalid search query") from fallback_exc
 
 
 def load_team(db: DB, name_or_path: str) -> dict:

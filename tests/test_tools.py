@@ -33,6 +33,9 @@ def test_every_tool(db, context, monkeypatch):
     assert call("note_read", title="Brief")["text"] == "Small models"
     call("note_write", title="Brief", text=" and tools", mode="append")
     assert call("search", query="tools")["results"]
+    for query in ("follow-up", "example.com", "C++"):
+        call("note_write", title=query, text="Exact punctuation", mode="replace")
+        assert call("search", query=query)["results"][0]["title"] == query
     task = call("task_add", to="Writer", title="Write brief", details="Top item")["task"]
     assert w.list_runs(db, w.get_agent(db, "Writer")["id"])[0]["task_id"] == task
     monkeypatch.setattr(fetch, "FIXTURES", {"https://news.test/": "<title>News</title>Story"})
