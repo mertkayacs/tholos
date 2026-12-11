@@ -828,10 +828,16 @@ async def table_export(request: Request) -> Response:
         if fmt == "csv"
         else ("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
     )
+    from urllib.parse import quote
+    
+    ascii_name = "".join(c if 32 <= ord(c) < 127 and c not in '"\\' else "_" for c in name).strip("_") or "export"
+    disp = f'attachment; filename="{ascii_name}.{fmt}"'
+    if ascii_name != name:
+        disp += f"; filename*=UTF-8''{quote(f'{name}.{fmt}')}"
     return Response(
         data,
         media_type=media,
-        headers={"Content-Disposition": f'attachment; filename="{name}.{fmt}"'},
+        headers={"Content-Disposition": disp},
     )
 
 
