@@ -376,6 +376,11 @@ def get_run(db: DB, id: int) -> dict | None:
     return run
 
 
+def run_json(run: dict) -> str:
+    """The JSON text that `tholos export --run` prints and run pages download."""
+    return json.dumps(run, ensure_ascii=True, indent=2) + "\n"
+
+
 def stop_run(db: DB, id: int) -> None:
     with tx(db):
         db.execute(

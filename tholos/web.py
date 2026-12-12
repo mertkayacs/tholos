@@ -683,6 +683,15 @@ async def run_page(request: Request) -> Response:
     return render(request, "run.html", page="board", **_run_ctx(db_of(request), run))
 
 
+async def run_export(request: Request) -> Response:
+    run = _run_or_404(request)
+    return Response(
+        w.run_json(run),
+        media_type="application/json; charset=utf-8",
+        headers={"Content-Disposition": f'attachment; filename="tholos-run-{run["id"]}.json"'},
+    )
+
+
 async def run_stop(request: Request) -> Response:
     db = db_of(request)
     run = _run_or_404(request)
@@ -1218,6 +1227,7 @@ routes = [
     Route("/schedules/{id}/run", schedule_run, methods=["POST"]),
     Route("/memories/{id}/edit", memory_edit, methods=["POST"]),
     Route("/memories/{id}/delete", memory_delete, methods=["POST"]),
+    Route("/runs/{id:int}.json", run_export),
     Route("/runs/{id}", run_page),
     Route("/runs/{id}/stop", run_stop, methods=["POST"]),
     Route("/tables", tables),
