@@ -683,6 +683,16 @@ def test_table_with_dot_opens_and_exports(client, side):
     assert "amount" in export.text and "5" in export.text
 
 
+def test_unicode_table_export_sets_rfc5987_header(client, side):
+    w.create_table(side, "Müşteriler", ["name"], "you")
+    w.add_rows(side, "Müşteriler", [{"name": "Ada"}], "you")
+    export = client.get("/tables/Müşteriler.csv")
+    assert export.status_code == 200
+    cd = export.headers["content-disposition"]
+    assert 'filename="M__teriler.csv"' in cd
+    assert "filename*=UTF-8''M%C3%BC%C5%9Fteriler.csv" in cd
+
+
 def test_non_loopback_requires_login(home, side, stubs, monkeypatch):
     from starlette.testclient import TestClient
     monkeypatch.setenv("THOLOS_HOST", "0.0.0.0")
