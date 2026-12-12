@@ -272,6 +272,27 @@ def test_pages_seeded_db(client, side):
         TemplateHTML(response.text)
 
 
+def test_run_json_export_matches_cli(client, side, capsys):
+    from tholos import cli
+
+    agent_id = seed(side)
+    run_id = w.queue_run(side, agent_id, "Check café sources", "message")
+    page = TemplateHTML(client.get(f"/runs/{run_id}").text)
+    assert ("a", f"/runs/{run_id}.json") in [(tag, a.get("href")) for tag, a in page.elements]
+    before = w.get_run(side, run_id)
+    response = client.get(f"/runs/{run_id}.json")
+    assert response.status_code == 200
+    assert response.headers["content-type"] == "application/json; charset=utf-8"
+    assert (
+        response.headers["content-disposition"]
+        == f'attachment; filename="tholos-run-{run_id}.json"'
+    )
+    cli.main(["export", "--run", str(run_id)])
+    assert response.content.decode("utf-8") == capsys.readouterr().out
+    assert w.get_run(side, run_id) == before
+    assert client.get("/runs/999.json").status_code == 404
+
+
 def test_template_routes_follow_csp(client, side):
     agent_id = seed(side)
     run_id = w.queue_run(side, agent_id, "Scheduled: check", "schedule")

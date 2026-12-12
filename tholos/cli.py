@@ -1,6 +1,5 @@
 import argparse
 import importlib
-import json
 import os
 import secrets
 from pathlib import Path
@@ -68,7 +67,7 @@ def main(argv: list[str] | None = None) -> None:
             run = w.get_run(db, args.run)
             if run is None:
                 parser.error("Run was not found")
-            print(json.dumps(run, ensure_ascii=True, indent=2))
+            print(w.run_json(run), end="")
         finally:
             db.close()
         return
