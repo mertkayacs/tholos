@@ -19,6 +19,7 @@
   <img alt="Python 3.11 or newer" src="https://img.shields.io/badge/Python%203.11%2B-3776AB?style=flat-square&logo=python&logoColor=white">
   <a href="#tholos-2b-results"><img alt="Tholos-2B passes 137 of 160 Tholos-Bench tasks" src="https://img.shields.io/badge/Tholos--2B-137%2F160%20on%20Tholos--Bench-1E2A38?style=flat-square"></a>
   <a href="https://github.com/mertkayacs/tholos"><img alt="GitHub stars" src="https://img.shields.io/github/stars/mertkayacs/tholos?style=flat-square&logo=github&color=8A6D3B"></a>
+  <a href="https://github.com/EschatiaLabs/reach-totals"><img alt="Downloads across all platforms" src="https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2FEschatiaLabs%2Freach-totals%2Fmain%2Ftotals.json&query=%24.projects.tholos.downloads&label=downloads&style=flat-square&color=8A6D3B"></a>
 </p>
 
 <p align="center">
