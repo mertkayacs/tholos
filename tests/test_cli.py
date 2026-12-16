@@ -45,6 +45,32 @@ def test_cli_export(db, tmp_path, monkeypatch, capsys):
     assert exc.value.code == 2
 
 
+def test_cli_export_table_csv_stdout(db, tmp_path, monkeypatch, capsys):
+    monkeypatch.setenv("THOLOS_HOME", str(tmp_path))
+    w.create_table(db, "prices", ["product", "price"], "you")
+    w.add_rows(db, "prices", [{"product": "A", "price": "1"}], "you")
+    cli.main(["export", "--table", "prices", "--format", "csv"])
+    out = capsys.readouterr().out
+    assert out == w.export_table(db, "prices", "csv").decode("utf-8")
+
+
+def test_cli_export_table_xlsx_file(db, tmp_path, monkeypatch):
+    monkeypatch.setenv("THOLOS_HOME", str(tmp_path))
+    w.create_table(db, "prices", ["product", "price"], "you")
+    w.add_rows(db, "prices", [{"product": "A", "price": "1"}], "you")
+    out = tmp_path / "prices.xlsx"
+    cli.main(["export", "--table", "prices", "--format", "xlsx", "--out", str(out)])
+    assert out.read_bytes() == w.export_table(db, "prices", "xlsx")
+
+
+def test_cli_export_table_unknown(db, tmp_path, monkeypatch, capsys):
+    monkeypatch.setenv("THOLOS_HOME", str(tmp_path))
+    with pytest.raises(SystemExit) as exc:
+        cli.main(["export", "--table", "missing", "--format", "csv"])
+    assert exc.value.code == 2
+    assert "Table was not found" in capsys.readouterr().err
+
+
 @pytest.mark.parametrize("port", ["0", "65536", "-1"])
 def test_cli_rejects_out_of_range_port(port, capsys):
     with pytest.raises(SystemExit) as exc:

@@ -35,7 +35,10 @@ def main(argv: list[str] | None = None) -> None:
     bench.add_argument("--limit", type=int)
     bench.add_argument("--out")
     export = commands.add_parser("export")
-    export.add_argument("--run", type=int, required=True)
+    export.add_argument("--run", type=int)
+    export.add_argument("--table")
+    export.add_argument("--format", choices=["csv", "xlsx"])
+    export.add_argument("--out")
     export.add_argument("--home", default=argparse.SUPPRESS)
     args = parser.parse_args(argv)
     if args.home:
@@ -61,13 +64,36 @@ def main(argv: list[str] | None = None) -> None:
             parser.error(str(exc))
         return
     if args.command == "export":
+        if args.run is not None and args.table is not None:
+            parser.error("Choose --run or --table, not both")
+        if args.run is None and args.table is None:
+            parser.error("Either --run or --table is required")
         db = connect()
         try:
             init(db)
-            run = w.get_run(db, args.run)
-            if run is None:
-                parser.error("Run was not found")
-            print(w.run_json(run), end="")
+            if args.run is not None:
+                if args.format or args.out:
+                    parser.error("--format and --out are only for --table export")
+                run = w.get_run(db, args.run)
+                if run is None:
+                    parser.error("Run was not found")
+                print(w.run_json(run), end="")
+            else:
+                fmt = args.format or "csv"
+                if fmt == "xlsx" and not args.out:
+                    parser.error("XLSX export requires --out")
+                try:
+                    data = w.export_table(db, args.table, fmt)
+                except ValueError as exc:
+                    if str(exc) == "Unknown table":
+                        parser.error("Table was not found")
+                    parser.error(str(exc))
+                if args.out:
+                    Path(args.out).expanduser().write_bytes(data)
+                else:
+                    import sys
+
+                    sys.stdout.buffer.write(data)
         finally:
             db.close()
         return
