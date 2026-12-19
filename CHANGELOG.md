@@ -1,5 +1,25 @@
 # Changelog
 
+## [0.3.0](https://github.com/mertkayacs/tholos/compare/v0.2.0...v0.3.0) (2026-12-19)
+
+
+### Features
+
+* **cli:** export a table from the command line ([#52](https://github.com/mertkayacs/tholos/issues/52)) ([7e1a76d](https://github.com/mertkayacs/tholos/commit/7e1a76d1643cbcb655a71244dfb50569b2af98af))
+
+
+### Bug Fixes
+
+* **search:** support punctuation in plain terms ([#40](https://github.com/mertkayacs/tholos/issues/40)) ([fd7d447](https://github.com/mertkayacs/tholos/commit/fd7d44758cd2ec51c0fdb7100a9281478961e971))
+
+
+### Documentation
+
+* **readme:** add a live downloads badge from the reach-totals feed ([#49](https://github.com/mertkayacs/tholos/issues/49)) ([6a42450](https://github.com/mertkayacs/tholos/commit/6a42450666f56856427c153a4e64cae2227c68e2))
+* **readme:** add sponsorship section ([e1f3833](https://github.com/mertkayacs/tholos/commit/e1f3833ed1a5d30798cdd45273e5ef3b15ddf9e7))
+* **readme:** break downloads down by platform ([#51](https://github.com/mertkayacs/tholos/issues/51)) ([c53fe5a](https://github.com/mertkayacs/tholos/commit/c53fe5a35b88cc8112fafa70adc88120307f15fc))
+* **readme:** shorten sponsorship note ([4799a8a](https://github.com/mertkayacs/tholos/commit/4799a8a2cc87d76a3fef4a186917c7ede381a812))
+
 ## [0.2.0](https://github.com/mertkayacs/tholos/compare/v0.1.3...v0.2.0) (2026-12-14)
 
 
