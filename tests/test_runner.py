@@ -2,7 +2,6 @@ import asyncio
 import json
 import logging
 import threading
-import time
 from datetime import UTC, datetime, timedelta
 
 import httpx
@@ -580,17 +579,11 @@ def test_worker_concurrency_and_stop(db, setup):
     w.set_setting(db, "workers", 2)
     for _ in range(2):
         w.queue_run(db, setup[0], "Check", "message")
-    lock = threading.Lock()
-    active = peak = 0
+    # Neither response can finish until both worker threads are in the handler.
+    both_started = threading.Barrier(2, timeout=5)
 
     def handler(request):
-        nonlocal active, peak
-        with lock:
-            active += 1
-            peak = max(peak, active)
-        time.sleep(0.1)
-        with lock:
-            active -= 1
+        both_started.wait()
         return httpx.Response(
             200,
             json={"choices": [{"message": {"content": w.dumps(reply("finish", summary="Done"))}}]},
@@ -601,16 +594,14 @@ def test_worker_concurrency_and_stop(db, setup):
         service.start()
         service.start()
         try:
-            for _ in range(200):
-                if len(w.list_runs(db, status="done")) == 2:
-                    break
-                await asyncio.sleep(0.01)
-            assert len(w.list_runs(db, status="done")) == 2
+            async with asyncio.timeout(10):
+                while len(w.list_runs(db, status="done")) < 2:
+                    assert not both_started.broken, "worker requests did not overlap"
+                    await asyncio.sleep(0.01)
         finally:
             await service.stop()
 
     asyncio.run(exercise())
-    assert peak == 2
 
 
 def test_effect_and_trace_rollback_together(db, setup, monkeypatch):
