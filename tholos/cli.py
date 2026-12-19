@@ -89,7 +89,13 @@ def main(argv: list[str] | None = None) -> None:
                         parser.error("Table was not found")
                     parser.error(str(exc))
                 if args.out:
-                    Path(args.out).expanduser().write_bytes(data)
+                    # Create missing parent folders and report a bad path as a clean error.
+                    out = Path(args.out).expanduser()
+                    try:
+                        out.parent.mkdir(parents=True, exist_ok=True)
+                        out.write_bytes(data)
+                    except OSError as exc:
+                        parser.error(f"Cannot write to {out}: {exc.strerror}")
                 else:
                     import sys
 

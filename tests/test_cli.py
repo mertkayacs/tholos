@@ -242,3 +242,22 @@ def test_cli_host_flag_updates_web_auth_host(db, monkeypatch, capsys):
     monkeypatch.setattr(uvicorn, "run", serve)
     cli.main(["--host", "0.0.0.0"])
     assert f"Access token: {w.get_setting(db, 'access_token')}\n" in capsys.readouterr().out
+
+def test_cli_export_table_creates_parent_directories(db, tmp_path):
+    # --out creates missing parent folders before writing the file.
+    w.create_table(db, "prices", ["product", "price"], "you")
+    w.add_rows(db, "prices", [{"product": "A", "price": "1"}], "you")
+    out = tmp_path / "new" / "dir" / "prices.csv"
+    cli.main(["export", "--table", "prices", "--format", "csv", "--out", str(out)])
+    assert out.read_bytes() == w.export_table(db, "prices", "csv")
+
+
+def test_cli_export_table_rejects_directory_output(db, tmp_path, capsys):
+    # --out pointing to a folder exits with code 2 and shows the path.
+    w.create_table(db, "prices", ["product", "price"], "you")
+    out = tmp_path / "exports"
+    out.mkdir()
+    with pytest.raises(SystemExit) as exc:
+        cli.main(["export", "--table", "prices", "--format", "csv", "--out", str(out)])
+    assert exc.value.code == 2
+    assert str(out) in capsys.readouterr().err
