@@ -1,8 +1,10 @@
 import asyncio
+import csv
 import hashlib
 import hmac
 import html
 import inspect
+import io
 import ipaddress
 import json
 import logging
@@ -20,6 +22,7 @@ import httpx
 from jinja2 import pass_context
 from starlette.applications import Starlette
 from starlette.convertors import Convertor, register_url_convertor
+from starlette.datastructures import UploadFile
 from starlette.exceptions import HTTPException
 from starlette.middleware import Middleware
 from starlette.middleware.base import BaseHTTPMiddleware
@@ -36,6 +39,9 @@ from tholos import workspace as w
 log = logging.getLogger("tholos.web")
 STATIC = Path(__file__).parent / "static"
 templates = Jinja2Templates(directory=Path(__file__).parent / "templates")
+
+CSV_IMPORT_MAX_ROWS = 1000
+CSV_IMPORT_MAX_BYTES = 5 * 1024 * 1024
 
 COOKIE = "tholos_session"
 SECURITY_HEADERS = {
@@ -768,6 +774,7 @@ async def table_page(request: Request) -> Response:
         request,
         "table.html",
         page="tables",
+        csv_import_max_rows=CSV_IMPORT_MAX_ROWS,
         **_table_ctx(db_of(request), request.path_params["name"]),
     )
 
@@ -794,6 +801,71 @@ async def table_row_add(request: Request) -> Response:
     name = request.path_params["name"]
     try:
         w.add_rows(db, name, [{}], "you")
+    except ValueError as exc:
+        return _grid(request, name, error=str(exc))
+    return _grid(request, name)
+
+
+def _csv_rows(data: bytes, columns: list[str]) -> list[dict]:
+    try:
+        text = data.decode("utf-8-sig")
+    except UnicodeDecodeError:
+        raise ValueError("CSV file must be valid UTF-8") from None
+
+    try:
+        reader = csv.reader(io.StringIO(text, newline=""), strict=True)
+        headers = next(reader, [])
+
+        if not headers:
+            raise ValueError("CSV file is empty")
+        if len(headers) != len(set(headers)):
+            raise ValueError("Duplicate CSV headers")
+
+        # CSV exports prefix formula-like headers for spreadsheet safety.
+        exported = [
+            "'" + column if column.startswith(("=", "+", "-", "@")) else column
+            for column in columns
+        ]
+        if headers == exported:
+            headers = columns
+
+        if set(headers) - set(columns):
+            raise ValueError("Unknown CSV columns")
+
+        rows = []
+        for values in reader:
+            if not values:
+                continue
+            if len(values) != len(headers):
+                raise ValueError("CSV row does not match its headers")
+            if len(rows) >= CSV_IMPORT_MAX_ROWS:
+                raise ValueError(f"CSV import is limited to {CSV_IMPORT_MAX_ROWS} rows")
+            rows.append(dict(zip(headers, values, strict=True)))
+
+        return rows
+    except csv.Error:
+        raise ValueError("Invalid CSV file") from None
+
+
+async def table_csv_import(request: Request) -> Response:
+    db = db_of(request)
+    name = request.path_params["name"]
+    sheet = w.get_table(db, name)
+    if sheet is None:
+        raise HTTPException(404)
+
+    try:
+        async with request.form() as form:
+            upload = form.get("file")
+            if not isinstance(upload, UploadFile):
+                raise ValueError("Choose a CSV file")
+            data = await upload.read(CSV_IMPORT_MAX_BYTES + 1)
+
+        if len(data) > CSV_IMPORT_MAX_BYTES:
+            raise ValueError("CSV file is limited to 5 MiB")
+
+        rows = _csv_rows(data, sheet["columns"])
+        w.add_rows(db, name, rows, "you")
     except ValueError as exc:
         return _grid(request, name, error=str(exc))
     return _grid(request, name)
@@ -1242,6 +1314,7 @@ routes = [
     Route("/tables/{name}.{fmt:export}", table_export),
     Route("/tables/{name}", table_page),
     Route("/tables/{name}/rows", table_row_add, methods=["POST"]),
+    Route("/tables/{name}/import", table_csv_import, methods=["POST"]),
     Route("/tables/{name}/rows/{row_id}", table_cell_edit, methods=["PUT"]),
     Route("/tables/{name}/rows/{row_id}/delete", table_row_delete, methods=["POST"]),
     Route("/notes", notes),

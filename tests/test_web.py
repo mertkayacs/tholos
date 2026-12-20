@@ -128,11 +128,12 @@ def csrf(client) -> str:
     return client.cookies["tholos_session"].split(".")[0]
 
 
-def post(client, url, data=None, headers=None):
+def post(client, url, data=None, headers=None, files=None):
     return client.post(
         url,
         data={"csrf_token": csrf(client), **(data or {})},
         headers={"X-CSRF-Token": csrf(client), **ORIGIN, **(headers or {})},
+        files=files,
     )
 
 
@@ -682,6 +683,88 @@ def test_script_escaped_in_table_and_note(client, side):
         body = client.get(path).text
         assert "<script>alert(1)" not in body, path
         assert "&lt;script&gt;alert(1)&lt;/script&gt;" in body, path
+
+
+def test_csv_import_matches_columns_by_header(client, side):
+    w.create_table(side, "prices", ["title", "score", "notes"], "you")
+
+    response = post(
+        client,
+        "/tables/prices/import",
+        files={"file": ("prices.csv", b'score,title\n10,"Item, A"\n20,B\n', "text/csv")},
+    )
+
+    assert response.status_code == 200
+    assert 'role="alert"' not in response.text
+    rows = w.get_table(side, "prices")["rows"]
+    assert [row["data"] for row in rows] == [
+        {"title": "Item, A", "score": "10", "notes": ""},
+        {"title": "B", "score": "20", "notes": ""},
+    ]
+    assert all(row["updated_by"] == "you" for row in rows)
+    assert len(w.recent_changes(side, kind="row")) == 2
+
+
+@pytest.mark.parametrize(
+    "data,error",
+    [
+        (b"", "CSV file is empty"),
+        (b"title,unknown\nA,B\n", "Unknown CSV columns"),
+        (b"title,title\nA,B\n", "Duplicate CSV headers"),
+        (b"title\n\xff\n", "CSV file must be valid UTF-8"),
+        (b'title,score\nA,1\n"unclosed', "Invalid CSV file"),
+        (b"title,score\nA,1\nB\n", "CSV row does not match its headers"),
+        (
+            b"title\n" + b"A\n" * (web.CSV_IMPORT_MAX_ROWS + 1),
+            "CSV import is limited to",
+        ),
+    ],
+)
+def test_csv_import_rejects_invalid_files(client, side, data, error):
+    w.create_table(side, "prices", ["title", "score"], "you")
+    w.add_rows(side, "prices", [{"title": "Existing"}], "you")
+    before = w.get_table(side, "prices")
+
+    response = post(
+        client,
+        "/tables/prices/import",
+        files={"file": ("prices.csv", data, "text/csv")},
+    )
+
+    assert response.status_code == 200
+    assert response.text.count('role="alert"') == 1
+    assert error in response.text
+    assert w.get_table(side, "prices") == before
+
+
+def test_csv_import_accepts_table_export(client, side):
+    w.create_table(side, "prices", ["title", "score"], "you")
+    w.add_rows(side, "prices", [{"title": "世界", "score": "10"}], "you")
+    exported = client.get("/tables/prices.csv")
+
+    response = post(
+        client,
+        "/tables/prices/import",
+        files={"file": ("prices.csv", exported.content, "text/csv")},
+    )
+
+    assert response.status_code == 200
+    assert 'role="alert"' not in response.text
+    rows = w.get_table(side, "prices")["rows"]
+    assert len(rows) == 2
+    assert rows[0]["data"] == rows[1]["data"]
+
+
+def test_csv_import_requires_csrf(client, side):
+    w.create_table(side, "prices", ["title"], "you")
+    response = client.post(
+        "/tables/prices/import",
+        files={"file": ("prices.csv", b"title\nA\n", "text/csv")},
+        headers=ORIGIN,
+    )
+
+    assert response.status_code == 403
+    assert not w.get_table(side, "prices")["rows"]
 
 
 def test_csv_export_neutralizes_formula(client, side):

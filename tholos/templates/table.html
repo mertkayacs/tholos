@@ -8,6 +8,14 @@
     <svg class="icon" aria-hidden="true"><use href="#i-download"></use></svg>CSV</a>
   <a class="btn secondary" href="/tables/{{ sheet.name|urlquote }}.xlsx">
     <svg class="icon" aria-hidden="true"><use href="#i-download"></use></svg>XLSX</a>
+  <form class="inline-form"
+        hx-post="/tables/{{ sheet.name|urlquote }}/import"
+        hx-encoding="multipart/form-data" hx-target="#grid-wrap" data-reset>
+    <input type="hidden" name="csrf_token" value="{{ csrf }}">
+    <input type="file" name="file" accept=".csv,text/csv" aria-label="CSV file" required>
+    <button class="btn secondary" type="submit">Import CSV</button>
+    <span class="small muted">Up to {{ csv_import_max_rows }} rows, 5 MiB</span>
+  </form>
 </div>
 <div id="grid-wrap">
   {% include "partials/table_grid.html" %}
