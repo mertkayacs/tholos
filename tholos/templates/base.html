@@ -13,7 +13,7 @@
 </head>
 <body hx-headers='{"X-CSRF-Token": "{{ csrf }}"}'>
 {% include "icons.svg" %}
-{% set nav = [("/", "layout-grid", "Board"), ("/agents", "users", "Agents"), ("/tables", "table", "Tables"), ("/notes", "file-text", "Notes"), ("/activity", "activity", "Activity"), ("/settings", "settings", "Settings")] %}
+{% set nav = [("/", "layout-grid", "Board"), ("/agents", "users", "Agents"), ("/tables", "table", "Tables"), ("/notes", "file-text", "Notes"), ("/search", "search", "Search"), ("/activity", "activity", "Activity"), ("/settings", "settings", "Settings")] %}
 <div class="topbar">
   <a class="brand" href="/">{% include "logo.svg" %}<span class="word">Tholos</span></a>
   <span class="spacer"></span>

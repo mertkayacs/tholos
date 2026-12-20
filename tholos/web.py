@@ -851,6 +851,23 @@ async def table_export(request: Request) -> Response:
     )
 
 
+# Search
+
+
+async def search_page(request: Request) -> Response:
+    query = request.query_params.get("q", "").strip()
+    results = []
+    error = ""
+    if query:
+        try:
+            results = w.search(db_of(request), query)
+        except ValueError as exc:
+            error = str(exc)
+    return render(
+        request, "search.html", page="search", query=query, results=results, error=error
+    )
+
+
 # Notes
 
 
@@ -1248,6 +1265,7 @@ routes = [
     Route("/notes", note_create, methods=["POST"]),
     Route("/notes/{title:path}", note_page),
     Route("/notes/{title:path}", note_save, methods=["POST"]),
+    Route("/search", search_page),
     Route("/activity", activity),
     Route("/settings", settings),
     Route("/settings/models", model_save, methods=["POST"]),

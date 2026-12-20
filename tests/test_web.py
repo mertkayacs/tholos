@@ -161,6 +161,40 @@ def seed(side_db):
     return agent_id
 
 
+def test_search_page_finds_workspace_entries(client, side):
+    w.write_note(side, "Market research", "price analysis", "you")
+    w.create_table(side, "products", ["name"], "you")
+    w.add_rows(side, "products", [{"name": "price comparison"}], "you")
+    w.add_task(side, "Review products", "price review", to=None)
+
+    response = client.get("/search", params={"q": "price"})
+
+    assert response.status_code == 200
+    assert "price analysis" in response.text
+    assert "price comparison" in response.text
+    assert "price review" in response.text
+    assert 'href="/notes/Market%20research"' in response.text
+    assert 'href="/tables/products"' in response.text
+    assert "Review products" in response.text
+
+
+def test_search_page_rejects_invalid_query(client):
+    response = client.get("/search", params={"q": "("})
+
+    assert response.status_code == 200
+    assert "Invalid search query" in response.text
+
+
+def test_search_page_escapes_snippets(client, side):
+    w.write_note(side, "Research", "price <script>alert(1)</script>", "you")
+
+    response = client.get("/search", params={"q": "price"})
+
+    assert response.status_code == 200
+    assert "<script>alert(1)</script>" not in response.text
+    assert "&lt;script&gt;alert(1)&lt;/script&gt;" in response.text
+
+
 def test_pages_empty_db(client):
     for path in ("/", "/agents", "/agents/new", "/tables", "/notes", "/activity", "/settings"):
         response = client.get(path)

@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% block title %}Search · Tholos{% endblock %}
+{% block content %}
+<div class="page-head"><h1>Search</h1></div>
+<div class="card">
+  <form action="/search" method="get">
+    <div class="form-row">
+      <div class="field grow field-flush">
+        <label for="search-query">Search workspace</label>
+        <input type="text" id="search-query" name="q" placeholder="Search notes, tables and tasks..." value="{{ query }}">
+      </div>
+      <button class="btn primary" type="submit">Search</button>
+    </div>
+  </form>
+</div>
+{% if error %}
+<p class="error" role="alert">{{ error }}</p>
+{% elif query and not results %}
+<p class="empty">No matches found.</p>
+{% endif %}
+{% for result in results %}
+<div class="card">
+  <p class="small muted">{{ result.kind }}</p>
+  <p>
+    {% if result.kind == "note" %}
+    <a href="/notes/{{ result.title|urlquote }}"><strong>{{ result.title }}</strong></a>
+    {% elif result.kind == "row" %}
+    <a href="/tables/{{ result.title|urlquote }}"><strong>{{ result.title }}</strong></a>
+    {% else %}
+    <a href="/"><strong>{{ result.title }}</strong></a>
+    {% endif %}
+  </p>
+  <p>{{ result.snippet }}</p>
+</div>
+{% endfor %}
+{% endblock %}
