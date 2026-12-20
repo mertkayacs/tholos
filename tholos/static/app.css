@@ -228,6 +228,35 @@ input:focus-visible, textarea:focus-visible, select:focus-visible {
 .checks input { width: 16px; height: 16px; accent-color: var(--ink); }
 .form-row { display: flex; gap: 12px; flex-wrap: wrap; align-items: end; }
 .inline-form { display: inline; }
+
+.table-page-head { align-items: center; }
+.csv-import-form {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.csv-file {
+  font: inherit;
+  color: var(--ink);
+  max-width: 100%;
+}
+.csv-file::file-selector-button {
+  min-height: 36px;
+  padding: 6px 14px;
+  margin-right: 8px;
+  border: 1px solid var(--line-ui);
+  border-radius: 6px;
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.csv-file::file-selector-button:hover {
+  background: var(--sunken);
+}
+
 .list-row { align-items: center; margin-bottom: 8px; }
 .memory-row { margin-bottom: 8px; }
 
