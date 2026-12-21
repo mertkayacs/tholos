@@ -22,6 +22,8 @@
   <a href="https://huggingface.co/eschatialabs/Tholos-2B"><img alt="Tholos downloads across all platforms" src="https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2Fmertkayacs%2Fmertkayacs%2Fdata%2Ftotals.json&query=%24.projects.tholos.downloads&label=downloads&style=flat-square&color=8A6D3B"></a>
 </p>
 
+[![Listed in ToolIndex](https://toolindex.org/badges/toolindex.svg)](https://toolindex.org/)
+
 <p align="center">
   <a href="https://huggingface.co/eschatialabs/Tholos-2B"><img alt="Tholos downloads on Hugging Face" src="https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2Fmertkayacs%2Fmertkayacs%2Fdata%2Ftotals.json&query=%24.projects.tholos.byPlatform.huggingFace&label=Hugging%20Face&style=flat-square&color=8A6D3B&logo=huggingface&logoColor=white"></a>
   <a href="https://huggingface.co/models?other=base_model:quantized:eschatialabs/Tholos-2B"><img alt="Tholos downloads of community quantizations on Hugging Face" src="https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2Fmertkayacs%2Fmertkayacs%2Fdata%2Ftotals.json&query=%24.projects.tholos.byPlatform.community&label=community%20quantizations&style=flat-square&color=8A6D3B"></a>
