@@ -130,6 +130,7 @@ Assistants that run on a schedule need shared records and clear permissions, and
 **Workspace**
 
 - Tables with up to 12 columns, simple queries such as `status=new` or `score>=4`, and export to CSV or XLSX.
+- Stopped runs stay visible in the board’s Done lane with a neutral Stopped badge.
 - Markdown notes with versions, and full-text search across notes, rows and tasks.
 - A board with Scheduled, Working, Waiting on you and Done lanes, a live activity log and a step-by-step timeline for every run. `tholos export --run N` prints a run as JSON, and the JSON button on a run page downloads the same file.
 
