@@ -3,6 +3,7 @@ import socket
 import threading
 import time
 import types
+from html import escape
 from html.parser import HTMLParser
 from pathlib import Path
 
@@ -500,6 +501,38 @@ def test_note_save_refreshes_preview_and_editor_version(client, side, monkeypatc
     assert "Note saved." in second.headers["hx-trigger"]
     assert w.get_note(side, "Focus")["version"] == 3
     assert w.get_note(side, "Focus")["body"] == "Second body"
+
+
+@pytest.mark.parametrize("first_body", ["First saved body\n**plain** <script>bad()</script>", ""])
+def test_note_versions_show_saved_bodies_as_escaped_text(client, side, first_body):
+    w.write_note(side, "History", first_body, "first-author")
+    w.write_note(side, "History", "Second saved body", "second-author")
+    response = client.get("/notes/History")
+    assert response.status_code == 200
+    history = response.text.split("<h2>Recent versions</h2>", 1)[1]
+    assert "version 1 · first-author ·" in history
+    assert "version 2 · second-author ·" in history
+    assert f"<pre>{escape(first_body)}</pre>" in history
+    assert "<pre>Second saved body</pre>" in history
+    details = [attrs for tag, attrs in TemplateHTML(history).elements if tag == "details"]
+    assert len(details) == 2
+    assert all("open" not in attrs for attrs in details)
+    assert "<script>" not in history
+    if first_body:
+        assert history.index("Second saved body") < history.index(escape(first_body))
+
+
+def test_note_version_without_snapshot_keeps_line_without_expander(client, side, monkeypatch):
+    note = w.write_note(side, "History", "Current body", "you")
+    version = {
+        "version": 2, "actor": "deleter", "at": note["updated_at"], "after": None,
+    }
+    monkeypatch.setattr(w, "recent_changes", lambda *args, **kwargs: [version])
+    response = client.get("/notes/History")
+    assert response.status_code == 200
+    history = response.text.split("<h2>Recent versions</h2>", 1)[1]
+    assert "version 2 · deleter ·" in history
+    assert "<details" not in history
 
 
 def test_note_conflict_preserves_draft_without_swapping_preview(client, side):
