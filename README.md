@@ -139,6 +139,8 @@ Assistants that run on a schedule need shared records and clear permissions, and
 - Rules allow, ask or deny a tool for an agent and a target. Deny wins over ask, and ask wins over allow. With no matching rule, fetching a web page asks and every other tool runs.
 - Approvals show the exact tool and arguments. **Always allow this** turns an approval into a rule for that agent, tool and target.
 - An optional Telegram bot sends approvals with buttons, takes answers by reply and new tasks by message, and reports failed runs. It talks to one private chat.
+  - `Scout: Check the new papers` assigns the task to Scout. Tholos trims the agent name and task title, so `Scout : Check the new papers` works too.
+  - `Check the new papers` goes to the first agent in the list, sorted by name. If the name before the colon doesn't match an existing agent, that first agent gets the whole message as the task title.
 
 **Models**
 
