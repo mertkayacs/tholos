@@ -297,7 +297,8 @@ def _checked_tools(html):
 
 def test_agent_create_preserves_submitted_values_on_error(client, side):
     model_id = w.save_model(
-        side, None, "Test Model", "http://127.0.0.1:11434/v1", "test-model", None, "schema", 0.2, 512
+        side, None, "Test Model", "http://127.0.0.1:11434/v1", "test-model"
+        , None, "schema", 0.2, 512
     )
 
     agent_name = "Test Agent"
