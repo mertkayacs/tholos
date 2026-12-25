@@ -381,19 +381,23 @@ def run_json(run: dict) -> str:
     return json.dumps(run, ensure_ascii=True, indent=2) + "\n"
 
 
-def stop_run(db: DB, id: int) -> None:
+def stop_run(db: DB, id: int) -> bool:
+    """Stop an active run and return whether its status changed."""
     with tx(db):
-        db.execute(
+        updated = db.execute(
             "UPDATE runs SET status='stopped',fence=fence+1,lease_until=NULL,ended_at=? "
             "WHERE id=? AND status IN ('queued','running','waiting')",
             (now(), id),
         )
+        if updated.rowcount == 0:
+            return False
         db.execute(
             "UPDATE approvals SET status='cancelled',decided_at=? "
             "WHERE run_id=? AND status='pending'",
             (now(), id),
         )
         add_event(db, "you", "run", str(id), "Run stopped")
+        return True
 
 
 def list_waiting(db: DB) -> list[dict]:

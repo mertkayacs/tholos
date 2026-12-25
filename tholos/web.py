@@ -720,11 +720,12 @@ async def run_export(request: Request) -> Response:
 async def run_stop(request: Request) -> Response:
     db = db_of(request)
     run = _run_or_404(request)
-    w.stop_run(db, run["id"])
-    wake(request)
+    changed = w.stop_run(db, run["id"])
+    if changed:
+        wake(request)
     return toast(
         render(request, "partials/run_header.html", **_run_ctx(db, w.get_run(db, run["id"]))),
-        "Run stopped.",
+        "Run stopped." if changed else "Run already finished.",
     )
 
 

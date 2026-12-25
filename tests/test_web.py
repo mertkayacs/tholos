@@ -1,4 +1,5 @@
 import inspect
+import json
 import socket
 import threading
 import time
@@ -356,6 +357,41 @@ def test_done_lane_keeps_twelve_newest_runs_across_terminal_statuses(client, sid
     for status, label in (("done", "Done"), ("failed", "Failed"), ("stopped", "Stopped")):
         expected_count = sum(saved_status == status for _, saved_status in runs[-12:])
         assert body.count(f"{label}</span>") == expected_count
+
+
+def test_run_stop_only_stops_once(client, side):
+    rid = w.queue_run(side, seed(side), "trigger", "message")
+    worker = Worker.instances[-1]
+    before = len(w.events_since(side, 0))
+
+    for message in ("Run stopped.", "Run already finished."):
+        response = post(client, f"/runs/{rid}/stop")
+        assert response.status_code == 200
+        assert json.loads(response.headers["HX-Trigger"])["toast"] == message
+        assert f"Run #{rid}</h1>" in response.text
+        assert ">stopped</span>" in response.text
+        assert f"/runs/{rid}/stop" not in response.text
+        assert w.get_run(side, rid)["status"] == "stopped"
+        events = w.events_since(side, 0)[before:]
+        assert [(e["ref"], e["text"]) for e in events] == [(str(rid), "Run stopped")]
+        assert worker.wakes == 1
+
+
+@pytest.mark.parametrize("status", ["done", "failed", "stopped"])
+def test_run_stop_after_run_finished(client, side, status):
+    rid = w.queue_run(side, seed(side), "trigger", "message")
+    side.execute("UPDATE runs SET status=? WHERE id=?", (status, rid))
+    before = w.events_since(side, 0)
+
+    response = post(client, f"/runs/{rid}/stop")
+    assert response.status_code == 200
+    assert json.loads(response.headers["HX-Trigger"])["toast"] == "Run already finished."
+    assert f"Run #{rid}</h1>" in response.text
+    assert f">{status}</span>" in response.text.lower()
+    assert f"/runs/{rid}/stop" not in response.text
+    assert w.get_run(side, rid)["status"] == status
+    assert w.events_since(side, 0) == before
+    assert not Worker.instances[-1].wakes
 
 
 def test_run_json_export_matches_cli(client, side, capsys):
