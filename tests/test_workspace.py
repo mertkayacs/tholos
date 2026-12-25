@@ -229,6 +229,25 @@ def test_rows_history_conflicts_fts_atomicity(db):
         w.create_table(db, "leads", ["a"], "you")
 
 
+def test_delete_row_checks_expected_version(db):
+    w.create_table(db, "leads", ["title"], "you")
+    row_id = w.add_rows(db, "leads", [{"title": "sparrow"}], "you")[0]
+    current = w.update_row(db, "leads", row_id, {"title": "finch"}, "Scout")
+    history = w.recent_changes(db, "row", row_id)
+
+    with pytest.raises(w.Conflict) as error:
+        w.delete_row(db, "leads", row_id, "you", expected_version=1)
+    assert error.value.current == current
+    assert w.get_table(db, "leads")["rows"] == [current]
+    assert w.search(db, "finch")[0]["ref"] == str(row_id)
+    assert w.recent_changes(db, "row", row_id) == history
+
+    w.delete_row(db, "leads", row_id, "you", expected_version=current["version"])
+    assert w.get_table(db, "leads")["rows"] == []
+    assert w.search(db, "finch") == []
+    assert w.recent_changes(db, "row", row_id)[0]["after"]["deleted"] == 1
+
+
 def test_notes(db):
     note = w.write_note(db, "Focus", "Small models", "you")
     assert w.list_notes(db) == [note]

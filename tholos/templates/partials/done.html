@@ -6,8 +6,10 @@
   <p>
     {% if run.status == "done" %}
     <span class="badge done"><svg class="icon" aria-hidden="true"><use href="#i-check"></use></svg>Done</span>
-    {% else %}
+    {% elif run.status == "failed" %}
     <span class="badge failed"><svg class="icon" aria-hidden="true"><use href="#i-triangle-alert"></use></svg>Failed</span>
+    {% elif run.status == "stopped" %}
+    <span class="badge">Stopped</span>
     {% endif %}
     <a href="/runs/{{ run.id }}">#{{ run.id }}</a> <span class="muted">{{ run.agent }}</span>
   </p>

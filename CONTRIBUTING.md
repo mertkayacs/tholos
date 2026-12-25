@@ -25,6 +25,8 @@ CI runs the same checks on every pull request.
 
 ## Good to know
 
+- **No paid bounties.** Eschatia Labs is a non-profit. We don't offer paid bounties or paid work for contributions, and requests for payment are closed automatically.
+
 - Python 3.11 or newer and [uv](https://docs.astral.sh/uv/). The tests use a fake model, so no model server is needed.
 - The web UI is server-rendered: Starlette routes in `tholos/web.py`, Jinja templates in `tholos/templates/` and htmx. No frontend build step.
 - Security defaults stay strict: loopback by default, CSRF on every change, and no agent tool that edits rules. A change that loosens any of them needs an issue first.

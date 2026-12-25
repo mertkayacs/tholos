@@ -3,6 +3,7 @@ import socket
 import threading
 import time
 import types
+from html import escape
 from html.parser import HTMLParser
 from pathlib import Path
 
@@ -307,6 +308,56 @@ def test_pages_seeded_db(client, side):
         TemplateHTML(response.text)
 
 
+def test_stopped_run_appears_in_done_lane(client, side):
+    agent_id = seed(side)
+    run_id = w.queue_run(side, agent_id, "Stop this run", "message")
+    response = post(client, f"/runs/{run_id}/stop")
+    assert response.status_code == 200
+    assert w.get_run(side, run_id)["status"] == "stopped"
+    for path in ("/", "/partials/board/done"):
+        body = client.get(path).text
+        assert f'href="/runs/{run_id}"' in body
+        assert '<span class="badge">Stopped</span>' in body
+        assert "badge failed" not in body
+        cards = [
+            attrs["class"] for tag, attrs in TemplateHTML(body).elements
+            if tag == "div" and "board-card" in attrs.get("class", "").split()
+        ]
+        assert cards[0] == "card board-card"
+
+
+@pytest.mark.parametrize(
+    "statuses", [("done",), ("failed",), ("stopped",), ("done", "stopped", "failed")]
+)
+def test_done_lane_keeps_twelve_newest_runs_across_terminal_statuses(client, side, statuses):
+    agent_id = seed(side)
+    runs = []
+    for index in range(15):
+        run_id = w.queue_run(side, agent_id, f"Run {index}", "message")
+        w.stop_run(side, run_id)
+        status = statuses[index % len(statuses)]
+        side.execute("UPDATE runs SET status=? WHERE id=?", (status, run_id))
+        runs.append((run_id, status))
+    side.commit()
+    context = web.board_ctx(side)
+    expected_ids = [run_id for run_id, _ in reversed(runs[-12:])]
+    assert [run["id"] for run in context["done_runs"]] == expected_ids
+    body = client.get("/partials/board/done").text
+    parsed = TemplateHTML(body)
+    links = [attrs["href"] for tag, attrs in parsed.elements if tag == "a"]
+    assert links == [f"/runs/{run_id}" for run_id, _ in reversed(runs[-12:])]
+    badges = [
+        attrs.get("class") for tag, attrs in parsed.elements
+        if tag == "span" and "badge" in attrs.get("class", "").split()
+    ]
+    expected_classes = {"done": "badge done", "failed": "badge failed", "stopped": "badge"}
+    expected_badges = [expected_classes[status] for _, status in reversed(runs[-12:])]
+    assert badges == [*expected_badges, "badge done"]  # The seeded finished task stays visible.
+    for status, label in (("done", "Done"), ("failed", "Failed"), ("stopped", "Stopped")):
+        expected_count = sum(saved_status == status for _, saved_status in runs[-12:])
+        assert body.count(f"{label}</span>") == expected_count
+
+
 def test_run_json_export_matches_cli(client, side, capsys):
     from tholos import cli
 
@@ -326,6 +377,29 @@ def test_run_json_export_matches_cli(client, side, capsys):
     assert response.content.decode("utf-8") == capsys.readouterr().out
     assert w.get_run(side, run_id) == before
     assert client.get("/runs/999.json").status_code == 404
+
+
+def test_run_page_live_refresh_only_while_active(client, side):
+    agent_id = seed(side)
+    run_id = w.queue_run(side, agent_id, "Scheduled: check", "schedule")
+
+    page = client.get(f"/runs/{run_id}").text
+    assert 'sse-connect="/events"' in page
+    assert f'hx-get="/partials/runs/{run_id}"' in page
+    assert 'hx-trigger="sse:change throttle:1s"' in page
+
+    partial = client.get(f"/partials/runs/{run_id}")
+    assert partial.status_code == 200
+    assert 'sse-connect="/events"' in partial.text
+    assert "No steps yet." in partial.text
+
+    for status in ("done", "failed", "stopped"):
+        side.execute("UPDATE runs SET status=? WHERE id=?", (status, run_id))
+        side.commit()
+        assert "sse-connect" not in client.get(f"/runs/{run_id}").text
+        assert "sse-connect" not in client.get(f"/partials/runs/{run_id}").text
+
+    assert client.get("/partials/runs/999").status_code == 404
 
 
 def test_template_routes_follow_csp(client, side):
@@ -500,6 +574,38 @@ def test_note_save_refreshes_preview_and_editor_version(client, side, monkeypatc
     assert "Note saved." in second.headers["hx-trigger"]
     assert w.get_note(side, "Focus")["version"] == 3
     assert w.get_note(side, "Focus")["body"] == "Second body"
+
+
+@pytest.mark.parametrize("first_body", ["First saved body\n**plain** <script>bad()</script>", ""])
+def test_note_versions_show_saved_bodies_as_escaped_text(client, side, first_body):
+    w.write_note(side, "History", first_body, "first-author")
+    w.write_note(side, "History", "Second saved body", "second-author")
+    response = client.get("/notes/History")
+    assert response.status_code == 200
+    history = response.text.split("<h2>Recent versions</h2>", 1)[1]
+    assert "version 1 · first-author ·" in history
+    assert "version 2 · second-author ·" in history
+    assert f"<pre>{escape(first_body)}</pre>" in history
+    assert "<pre>Second saved body</pre>" in history
+    details = [attrs for tag, attrs in TemplateHTML(history).elements if tag == "details"]
+    assert len(details) == 2
+    assert all("open" not in attrs for attrs in details)
+    assert "<script>" not in history
+    if first_body:
+        assert history.index("Second saved body") < history.index(escape(first_body))
+
+
+def test_note_version_without_snapshot_keeps_line_without_expander(client, side, monkeypatch):
+    note = w.write_note(side, "History", "Current body", "you")
+    version = {
+        "version": 2, "actor": "deleter", "at": note["updated_at"], "after": None,
+    }
+    monkeypatch.setattr(w, "recent_changes", lambda *args, **kwargs: [version])
+    response = client.get("/notes/History")
+    assert response.status_code == 200
+    history = response.text.split("<h2>Recent versions</h2>", 1)[1]
+    assert "version 2 · deleter ·" in history
+    assert "<details" not in history
 
 
 def test_note_conflict_preserves_draft_without_swapping_preview(client, side):
@@ -753,6 +859,29 @@ def test_cell_edit_and_conflict(client, side):
     assert "two" in stale.text and "Reload" in stale.text
 
 
+def test_row_delete_and_conflict(client, side):
+    w.create_table(side, "board", ["title"], "you")
+    row_id = w.add_rows(side, "board", [{"title": "one"}], "you")[0]
+    url = f"/tables/board/rows/{row_id}/delete"
+    w.update_row(side, "board", row_id, {"title": "two"}, "Scout")
+
+    stale = post(client, url, {"expected_version": "1"})
+    assert stale.status_code == 200
+    assert "changed while you were editing" in stale.text and "Reload" in stale.text
+    assert "current value" not in stale.text
+    assert w.get_table(side, "board")["rows"][0]["data"]["title"] == "two"
+
+    page = client.get("/tables/board").text
+    form = page[page.index(f'hx-post="{url}"') :].split("</form>")[0]
+    assert '<input type="hidden" name="expected_version" value="2">' in form
+
+    fresh = post(client, url, {"expected_version": "2"})
+    assert fresh.status_code == 200
+    assert "changed while you were editing" not in fresh.text
+    assert w.get_table(side, "board")["rows"] == []
+    assert w.recent_changes(side, "row", row_id)[0]["after"]["deleted"] == 1
+
+
 def test_script_escaped_in_table_and_note(client, side):
     w.create_table(side, "t", ["c"], "you")
     w.add_rows(side, "t", [{"c": "<script>alert(1)</script>"}], "you")
@@ -955,3 +1084,18 @@ def test_markdown_renderer():
     assert '<a href="https://x.y" rel="noopener noreferrer">l</a>' in html_out
     assert "<script>" not in web.markdown("<script>alert(1)</script>")
     assert "http://evil" not in web.markdown("[x](javascript:alert(1))")
+
+
+def test_memory_delete_buttons_name_their_memory(client, side):
+    agent_id = seed(side)
+    w.add_memory(side, agent_id, 'Says "hi" & <b>waves</b>.', "you")
+
+    page = client.get("/agents/Scout").text
+
+    labels = []
+    parser = HTMLParser()
+    parser.handle_starttag = lambda tag, attrs: labels.append(dict(attrs).get("aria-label"))
+    parser.feed(page)
+    assert "Delete memory: The owner likes short briefs." in labels
+    assert 'Delete memory: Says "hi" & <b>waves</b>.' in labels
+    assert "<b>waves</b>" not in page
