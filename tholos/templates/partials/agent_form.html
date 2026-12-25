@@ -27,7 +27,7 @@
     <div class="checks">
       {% for tool in tool_names %}
       <label><input type="checkbox" name="tools" value="{{ tool }}"
-        {% if agent and tool in agent.tools %} checked{% elif tools is defined and tool in tools %} checked{% elif not agent and tools is not defined and tool in ["table_read", "note_read", "search", "finish"] %} checked{% endif %}>
+        {% if agent and tool in agent.tools %} checked{% elif tools is defined and tool in tools %} checked{% elif not agent and tools is not defined and tool in default_tools %} checked{% endif %}>
         {{ tool }}</label>
       {% endfor %}
     </div>

@@ -324,7 +324,7 @@ def test_agent_create_preserves_submitted_values_on_error(client, side):
     # A fresh `/agents/new` form keeps the current default tool selection.
     response = client.get("/agents/new")
     assert response.status_code == 200
-    assert _checked_tools(response.text) == {"table_read", "note_read", "search", "finish"}
+    assert _checked_tools(response.text) == set(tools.DEFAULT_TOOLS)
 
 
 def test_duplicate_model_shows_form_error(client, side):
