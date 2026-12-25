@@ -1061,3 +1061,18 @@ def test_markdown_renderer():
     assert '<a href="https://x.y" rel="noopener noreferrer">l</a>' in html_out
     assert "<script>" not in web.markdown("<script>alert(1)</script>")
     assert "http://evil" not in web.markdown("[x](javascript:alert(1))")
+
+
+def test_memory_delete_buttons_name_their_memory(client, side):
+    agent_id = seed(side)
+    w.add_memory(side, agent_id, 'Says "hi" & <b>waves</b>.', "you")
+
+    page = client.get("/agents/Scout").text
+
+    labels = []
+    parser = HTMLParser()
+    parser.handle_starttag = lambda tag, attrs: labels.append(dict(attrs).get("aria-label"))
+    parser.feed(page)
+    assert "Delete memory: The owner likes short briefs." in labels
+    assert 'Delete memory: Says "hi" & <b>waves</b>.' in labels
+    assert "<b>waves</b>" not in page

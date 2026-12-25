@@ -9,7 +9,7 @@
     <input type="text" id="mem-{{ memory.id }}" name="text" value="{{ memory.text }}" maxlength="200" required>
   </div>
   <button class="btn secondary small" type="submit">Save</button>
-  <button class="btn quiet small danger" type="submit" form="del-mem-{{ memory.id }}" aria-label="Delete memory">
+  <button class="btn quiet small danger" type="submit" form="del-mem-{{ memory.id }}" aria-label="Delete memory: {{ memory.text }}">
     <svg class="icon" aria-hidden="true"><use href="#i-trash-2"></use></svg>
   </button>
 </form>
