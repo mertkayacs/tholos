@@ -346,8 +346,10 @@ def board_ctx(db) -> dict:
             "SELECT thought, tool FROM steps WHERE run_id=? ORDER BY n DESC LIMIT 1", (run["id"],)
         ).fetchone()
         run["step"] = dict(step) if step else None
-    done = w.list_runs(db, status="done", limit=10) + [
-        r for r in w.list_runs(db, status="failed", limit=10)
+    done = [
+        run
+        for status in ("done", "failed", "stopped")
+        for run in w.list_runs(db, status=status, limit=12)
     ]
     done.sort(key=lambda r: r["id"], reverse=True)
     waiting = w.list_waiting(db)

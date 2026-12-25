@@ -308,6 +308,56 @@ def test_pages_seeded_db(client, side):
         TemplateHTML(response.text)
 
 
+def test_stopped_run_appears_in_done_lane(client, side):
+    agent_id = seed(side)
+    run_id = w.queue_run(side, agent_id, "Stop this run", "message")
+    response = post(client, f"/runs/{run_id}/stop")
+    assert response.status_code == 200
+    assert w.get_run(side, run_id)["status"] == "stopped"
+    for path in ("/", "/partials/board/done"):
+        body = client.get(path).text
+        assert f'href="/runs/{run_id}"' in body
+        assert '<span class="badge">Stopped</span>' in body
+        assert "badge failed" not in body
+        cards = [
+            attrs["class"] for tag, attrs in TemplateHTML(body).elements
+            if tag == "div" and "board-card" in attrs.get("class", "").split()
+        ]
+        assert cards[0] == "card board-card"
+
+
+@pytest.mark.parametrize(
+    "statuses", [("done",), ("failed",), ("stopped",), ("done", "stopped", "failed")]
+)
+def test_done_lane_keeps_twelve_newest_runs_across_terminal_statuses(client, side, statuses):
+    agent_id = seed(side)
+    runs = []
+    for index in range(15):
+        run_id = w.queue_run(side, agent_id, f"Run {index}", "message")
+        w.stop_run(side, run_id)
+        status = statuses[index % len(statuses)]
+        side.execute("UPDATE runs SET status=? WHERE id=?", (status, run_id))
+        runs.append((run_id, status))
+    side.commit()
+    context = web.board_ctx(side)
+    expected_ids = [run_id for run_id, _ in reversed(runs[-12:])]
+    assert [run["id"] for run in context["done_runs"]] == expected_ids
+    body = client.get("/partials/board/done").text
+    parsed = TemplateHTML(body)
+    links = [attrs["href"] for tag, attrs in parsed.elements if tag == "a"]
+    assert links == [f"/runs/{run_id}" for run_id, _ in reversed(runs[-12:])]
+    badges = [
+        attrs.get("class") for tag, attrs in parsed.elements
+        if tag == "span" and "badge" in attrs.get("class", "").split()
+    ]
+    expected_classes = {"done": "badge done", "failed": "badge failed", "stopped": "badge"}
+    expected_badges = [expected_classes[status] for _, status in reversed(runs[-12:])]
+    assert badges == [*expected_badges, "badge done"]  # The seeded finished task stays visible.
+    for status, label in (("done", "Done"), ("failed", "Failed"), ("stopped", "Stopped")):
+        expected_count = sum(saved_status == status for _, saved_status in runs[-12:])
+        assert body.count(f"{label}</span>") == expected_count
+
+
 def test_run_json_export_matches_cli(client, side, capsys):
     from tholos import cli
 
