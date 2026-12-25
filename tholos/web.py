@@ -691,12 +691,21 @@ def _run_ctx(db, run: dict) -> dict:
         )
         seconds = max(0, int((end - begin).total_seconds()))
         duration = f"{seconds // 60}m {seconds % 60:02d}s" if seconds >= 60 else f"{seconds}s"
-    return {"run": run, "duration": duration}
+    return {
+        "run": run,
+        "duration": duration,
+        "active": run["status"] in ("queued", "running", "waiting"),
+    }
 
 
 async def run_page(request: Request) -> Response:
     run = _run_or_404(request)
     return render(request, "run.html", page="board", **_run_ctx(db_of(request), run))
+
+
+async def run_partial(request: Request) -> Response:
+    run = _run_or_404(request)
+    return render(request, "partials/run_content.html", **_run_ctx(db_of(request), run))
 
 
 async def run_export(request: Request) -> Response:
@@ -1321,6 +1330,7 @@ routes = [
     Route("/favicon.ico", favicon),
     Route("/partials/board/{lane}", board_lane),
     Route("/partials/activity", activity_rows),
+    Route("/partials/runs/{id}", run_partial),
     Route("/partials/tables/{name}/grid", table_grid),
     Route("/partials/notes/{title:path}/editor", note_editor),
     Route("/tasks", task_new, methods=["POST"]),

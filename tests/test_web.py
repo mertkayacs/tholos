@@ -379,6 +379,29 @@ def test_run_json_export_matches_cli(client, side, capsys):
     assert client.get("/runs/999.json").status_code == 404
 
 
+def test_run_page_live_refresh_only_while_active(client, side):
+    agent_id = seed(side)
+    run_id = w.queue_run(side, agent_id, "Scheduled: check", "schedule")
+
+    page = client.get(f"/runs/{run_id}").text
+    assert 'sse-connect="/events"' in page
+    assert f'hx-get="/partials/runs/{run_id}"' in page
+    assert 'hx-trigger="sse:change throttle:1s"' in page
+
+    partial = client.get(f"/partials/runs/{run_id}")
+    assert partial.status_code == 200
+    assert 'sse-connect="/events"' in partial.text
+    assert "No steps yet." in partial.text
+
+    for status in ("done", "failed", "stopped"):
+        side.execute("UPDATE runs SET status=? WHERE id=?", (status, run_id))
+        side.commit()
+        assert "sse-connect" not in client.get(f"/runs/{run_id}").text
+        assert "sse-connect" not in client.get(f"/partials/runs/{run_id}").text
+
+    assert client.get("/partials/runs/999").status_code == 404
+
+
 def test_template_routes_follow_csp(client, side):
     agent_id = seed(side)
     run_id = w.queue_run(side, agent_id, "Scheduled: check", "schedule")
