@@ -70,7 +70,7 @@ Assistants that run on a schedule need shared records and clear permissions, and
 | <img src="docs/assets/readme/icons/table.svg" width="18" height="18" alt=""> **One shared workspace** | Tables, notes and a task board that every agent reads and writes. Each edit keeps its author and version, and an agent has to read the latest version of a row or note before it replaces it. |
 | <img src="docs/assets/readme/icons/braces.svg" width="18" height="18" alt=""> **Checked model steps** | Each model turn is one JSON step, validated against the agent's allowed tools. A malformed step gets one retry with the error, and a run that repeats the same step three times stops ([model.py](tholos/model.py), [runner.py](tholos/runner.py)). |
 | <img src="docs/assets/readme/icons/gauge.svg" width="18" height="18" alt=""> **Published scores** | Tholos-2B passes 137 of 160 Tholos-Bench tasks on one Kaggle T4, against 112 for MiniCPM5-2B, the model it was trained from. With llama.cpp on a CPU the scores are 134 and 117 ([model card](https://huggingface.co/mertkayacs/Tholos-2B)). |
-| <img src="docs/assets/readme/icons/lock-open.svg" width="18" height="18" alt=""> **Open from end to end** | The app, the [model weights](https://huggingface.co/mertkayacs/Tholos-2B), the [benchmark](https://huggingface.co/datasets/mertkayacs/tholos-bench) and the [training code](train/) are Apache-2.0, and CI runs all [1,092 tests](tests/) on Python 3.11, 3.12 and 3.13. |
+| <img src="docs/assets/readme/icons/lock-open.svg" width="18" height="18" alt=""> **Open from end to end** | The app, the [model weights](https://huggingface.co/mertkayacs/Tholos-2B), the [benchmark](https://huggingface.co/datasets/mertkayacs/tholos-bench) and the [training code](train/) are Apache-2.0, and CI runs the [test suite](tests/) on Python 3.11, 3.12 and 3.13. |
 
 ## A quick tour
 
@@ -261,7 +261,7 @@ Use [CITATION.cff](CITATION.cff), or this BibTeX:
   year = {2026},
   license = {Apache-2.0},
   url = {https://github.com/mertkayacs/tholos},
-  version = {0.1.3}
+  version = {0.3.0}
 }
 ```
 </details>
