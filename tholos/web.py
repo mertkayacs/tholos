@@ -901,8 +901,14 @@ async def table_cell_edit(request: Request) -> Response:
 async def table_row_delete(request: Request) -> Response:
     db = db_of(request)
     name = request.path_params["name"]
+    form = await request.form()
     try:
-        w.delete_row(db, name, int(request.path_params["row_id"]), "you")
+        w.delete_row(
+            db, name, int(request.path_params["row_id"]), "you",
+            expected_version=_int_or(form, "expected_version"),
+        )
+    except w.Conflict:
+        return _grid(request, name, conflict=True)
     except ValueError as exc:
         return _grid(request, name, error=str(exc))
     return _grid(request, name)

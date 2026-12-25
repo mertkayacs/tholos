@@ -836,6 +836,29 @@ def test_cell_edit_and_conflict(client, side):
     assert "two" in stale.text and "Reload" in stale.text
 
 
+def test_row_delete_and_conflict(client, side):
+    w.create_table(side, "board", ["title"], "you")
+    row_id = w.add_rows(side, "board", [{"title": "one"}], "you")[0]
+    url = f"/tables/board/rows/{row_id}/delete"
+    w.update_row(side, "board", row_id, {"title": "two"}, "Scout")
+
+    stale = post(client, url, {"expected_version": "1"})
+    assert stale.status_code == 200
+    assert "changed while you were editing" in stale.text and "Reload" in stale.text
+    assert "current value" not in stale.text
+    assert w.get_table(side, "board")["rows"][0]["data"]["title"] == "two"
+
+    page = client.get("/tables/board").text
+    form = page[page.index(f'hx-post="{url}"') :].split("</form>")[0]
+    assert '<input type="hidden" name="expected_version" value="2">' in form
+
+    fresh = post(client, url, {"expected_version": "2"})
+    assert fresh.status_code == 200
+    assert "changed while you were editing" not in fresh.text
+    assert w.get_table(side, "board")["rows"] == []
+    assert w.recent_changes(side, "row", row_id)[0]["after"]["deleted"] == 1
+
+
 def test_script_escaped_in_table_and_note(client, side):
     w.create_table(side, "t", ["c"], "you")
     w.add_rows(side, "t", [{"c": "<script>alert(1)</script>"}], "you")

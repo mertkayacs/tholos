@@ -506,12 +506,16 @@ def update_row(
         return after
 
 
-def delete_row(db: DB, name: str, row_id: int, actor: str) -> None:
+def delete_row(
+    db: DB, name: str, row_id: int, actor: str, expected_version: int | None = None
+) -> None:
     with tx(db):
         sheet = get_table(db, name)
         before = next((r for r in sheet["rows"] if r["id"] == row_id), None) if sheet else None
         if before is None:
             raise ValueError("Unknown row")
+        if expected_version is not None and before["version"] != expected_version:
+            raise Conflict(before)
         db.execute(
             "UPDATE rows SET deleted=1,version=version+1,updated_by=?,updated_at=? WHERE id=?",
             (actor, now(), row_id),

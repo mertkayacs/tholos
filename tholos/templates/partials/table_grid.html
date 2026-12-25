@@ -1,6 +1,6 @@
 {% if conflict %}
 <div class="conflict" role="alert">
-  <span>This row changed while you were editing. The current value is "{{ conflict.value }}".</span>
+  <span>This row changed while you were editing.{% if conflict.value is defined %} The current value is "{{ conflict.value }}".{% endif %}</span>
   <button class="btn secondary small" hx-get="/partials/tables/{{ sheet.name|urlquote }}/grid"
           hx-target="#grid-wrap">
     <svg class="icon" aria-hidden="true"><use href="#i-rotate-cw"></use></svg>Reload
@@ -46,6 +46,7 @@
           <form hx-post="/tables/{{ sheet.name|urlquote }}/rows/{{ row.id }}/delete"
                 hx-target="#grid-wrap" hx-confirm="Delete this row?" class="inline-form">
             <input type="hidden" name="csrf_token" value="{{ csrf }}">
+            <input type="hidden" name="expected_version" value="{{ row.version }}">
             <button class="btn quiet small danger" type="submit" aria-label="Delete row {{ row_number }}">
               <svg class="icon" aria-hidden="true"><use href="#i-trash-2"></use></svg>
             </button>
