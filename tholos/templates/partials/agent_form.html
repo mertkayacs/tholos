@@ -18,7 +18,7 @@
     <select id="agent-model" name="model_id">
       <option value="">No model</option>
       {% for model in models %}
-      <option value="{{ model.id }}"{% if agent and agent.model_id == model.id %} selected{% endif %}>{{ model.name }} ({{ model.model }})</option>
+      <option value="{{ model.id }}"{% if agent and agent.model_id == model.id %} selected{% elif not agent and model_id == model.id %} selected{% endif %}>{{ model.name }} ({{ model.model }})</option>
       {% endfor %}
     </select>
   </div>
@@ -27,8 +27,7 @@
     <div class="checks">
       {% for tool in tool_names %}
       <label><input type="checkbox" name="tools" value="{{ tool }}"
-        {% if agent and tool in agent.tools %} checked{% endif %}
-        {% if not agent and tool in ["table_read", "note_read", "search", "finish"] %} checked{% endif %}>
+        {% if agent and tool in agent.tools %} checked{% elif tools is defined and tool in tools %} checked{% elif not agent and tools is not defined and tool in ["table_read", "note_read", "search", "finish"] %} checked{% endif %}>
         {{ tool }}</label>
       {% endfor %}
     </div>
