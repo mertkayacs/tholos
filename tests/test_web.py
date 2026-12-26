@@ -742,6 +742,29 @@ def test_schedule_edit_rejects_blank_prompt(client, side):
     assert w.list_schedules(side, agent_id)[0]["prompt"] == "Check the sources"
 
 
+def test_schedule_edit_validation_preserves_submitted_values(client, side):
+    agent_id = seed(side)
+    w.save_schedule(side, None, agent_id, "2h", "Write the report", True)
+    first, other = w.list_schedules(side, agent_id)
+    response = post(
+        client,
+        f"/schedules/{first['id']}/edit",
+        {"every": "not-an-interval", "prompt": "Check new sources"},
+    )
+    assert response.status_code == 200
+    edit_forms, add_form = response.text.split("<h3>Add a schedule</h3>", 1)
+    failed_form, other_form = edit_forms.split(f'hx-post="/schedules/{other["id"]}/edit"', 1)
+    assert 'value="not-an-interval"' in failed_form
+    assert ">Check new sources</textarea>" in failed_form
+    assert 'name="enabled" value="1">' in failed_form
+    assert 'value="2h"' in other_form
+    assert ">Write the report</textarea>" in other_form
+    assert 'name="enabled" value="1" checked>' in other_form
+    assert "not-an-interval" not in add_form
+    assert "Check new sources" not in add_form
+    assert w.list_schedules(side, agent_id) == [first, other]
+
+
 def test_empty_table_has_grid_empty_state(client, side):
     w.create_table(side, "empty", ["title", "score"], "you")
     response = client.get("/tables/empty")

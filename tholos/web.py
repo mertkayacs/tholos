@@ -608,7 +608,10 @@ async def schedule_edit(request: Request) -> Response:
     try:
         w.save_schedule(db, schedule["id"], agent["id"], every, prompt_text, enabled)
     except ValueError as exc:
-        return _schedules_page(request, agent, error=str(exc), error_id=str(schedule["id"]))
+        return _schedules_page(
+            request, agent, error=str(exc), error_id=str(schedule["id"]),
+            values={"every": every, "prompt": prompt_text, "enabled": enabled},
+        )
     return _schedules_page(request, agent, "Schedule saved.")
 
 
