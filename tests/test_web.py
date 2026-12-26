@@ -319,7 +319,7 @@ def test_invalid_model_edit_keeps_attempted_values_and_masks_saved_key(client, s
         "temperature": "0.2",
         "max_tokens": "512",
         "timeout": "120",
-        "api_key": "saved-tholos-key-1234",
+        "api_key": "test-1234",
     }
     assert post(client, "/settings/models", saved_values).status_code == 200
     saved = w.list_models(side)[0]
