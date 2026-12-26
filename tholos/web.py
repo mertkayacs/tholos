@@ -1155,7 +1155,7 @@ async def model_test(request: Request) -> Response:
     headers = {"Authorization": f"Bearer {model['api_key']}"} if model.get("api_key") else {}
     start = time.monotonic()
     try:
-        async with httpx.AsyncClient(timeout=15, trust_env=False) as client:
+        async with httpx.AsyncClient(timeout=model["timeout"], trust_env=False) as client:
             response = await client.post(
                 model["base_url"].rstrip("/") + "/chat/completions",
                 json=payload,
