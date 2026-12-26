@@ -172,7 +172,7 @@ Open `http://127.0.0.1:7070`, then:
 
 - In **Settings**, press **Detect** and **Add** the model it finds.
 - In **Starter teams**, load the **Research desk**.
-- Under **Agents**, open Scout, Analyst and Writer, choose the model for each and press **Save agent**.
+- Under **Agents**, open Scout, Analyst and Writer, choose the model for each and press **Save agent**. If someone deletes the selected model before you save, the form keeps your edits so you can choose another model and try again.
 
 Scout checks Hacker News, arXiv and Hugging Face Papers every two hours, Analyst scores what Scout finds, and Writer writes a weekly brief on Fridays at 16:00. The Price watch team checks product pages and adds a task for you when a price reaches your target.
 

@@ -182,6 +182,8 @@ def save_agent(
     if len(role) > 400:
         raise ValueError("An agent role is limited to 400 characters")
     with tx(db):
+        if model_id is not None and get_model(db, model_id) is None:
+            raise ValueError("The selected model no longer exists. Choose another model.")
         return db.execute(
             "INSERT INTO agents(id,name,role,model_id,tools,max_steps,paused,created_at) "
             "VALUES(?,?,?,?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET name=excluded.name,"

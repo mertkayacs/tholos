@@ -1372,3 +1372,40 @@ def test_memory_delete_buttons_name_their_memory(client, side):
     assert "Delete memory: The owner likes short briefs." in labels
     assert 'Delete memory: Says "hi" & <b>waves</b>.' in labels
     assert "<b>waves</b>" not in page
+
+
+@pytest.mark.parametrize("editing", [False, True])
+def test_agent_form_with_deleted_model(client, side, editing):
+    model_id = w.save_model(
+        side, None, "Temporary", "http://127.0.0.1:11434/v1", "test", None, "schema", 0.2, 512
+    )
+    if editing:
+        agent_id = w.save_agent(side, None, "Scout", "Original", None, ["table_read"])
+        original = w.get_agent(side, agent_id)
+    page = client.get("/agents/Scout" if editing else "/agents/new")
+    assert f'<option value="{model_id}"' in page.text
+    w.delete_model(side, model_id)
+
+    values = {
+        "role": "Review sources",
+        "model_id": str(model_id),
+        "tools": ["ask", "finish"],
+        "max_steps": "17",
+    }
+    if editing:
+        values["paused"] = "1"
+    else:
+        values["name"] = "Scout"
+    response = post(client, "/agents/Scout" if editing else "/agents", values)
+
+    assert response.status_code == 200
+    assert "The selected model no longer exists" in response.text
+    assert "Review sources" in response.text
+    assert _checked_tools(response.text) == {"ask", "finish"}
+    assert 'value="17"' in response.text
+    if editing:
+        assert 'name="paused" value="1" checked' in response.text
+        assert w.get_agent(side, agent_id) == original
+    else:
+        assert 'value="Scout"' in response.text
+        assert not w.list_agents(side)
