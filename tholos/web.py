@@ -1093,11 +1093,27 @@ def _model_values(form, timeout: float = 120) -> dict:
     }
 
 
+def _model_form_values(form, model_id: int | None, existing: dict | None) -> dict:
+    api_key = existing["api_key"] if existing else None
+    return {
+        "id": model_id,
+        "name": str(form.get("name", "")),
+        "base_url": str(form.get("base_url", "")),
+        "model": str(form.get("model", "")),
+        "json_mode": str(form.get("json_mode", "schema")),
+        "temperature": str(form.get("temperature", "")),
+        "max_tokens": str(form.get("max_tokens", "")),
+        "timeout": str(form.get("timeout", "")),
+        "api_key_masked": ("····" + api_key[-4:]) if api_key else "",
+    }
+
+
 async def model_save(request: Request) -> Response:
     db = db_of(request)
     form = await request.form()
     model_id = int(form["id"]) if form.get("id") else None
     existing = w.get_model(db, model_id) if model_id else None
+    model_form = _model_form_values(form, model_id, existing)
     try:
         values = _model_values(form, existing["timeout"] if existing else 120)
     except ValueError:
@@ -1105,13 +1121,17 @@ async def model_save(request: Request) -> Response:
             request,
             "settings_models",
             model_error="Temperature, max tokens, and timeout must be numbers.",
+            model_form=model_form,
         )
     api_key = str(form.get("api_key", "")) or (existing["api_key"] if existing else None)
     try:
         w.save_model(db, model_id, **values | {"api_key": api_key})
     except (ValueError, sqlite3.IntegrityError) as exc:
         return _settings_page(
-            request, "settings_models", model_error=_save_error(exc, "model", values["name"])
+            request,
+            "settings_models",
+            model_error=_save_error(exc, "model", values["name"]),
+            model_form=model_form,
         )
     return _settings_page(request, "settings_models", "Model saved.")
 

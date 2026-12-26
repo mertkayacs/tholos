@@ -30,7 +30,8 @@
     <form hx-post="/settings/models" hx-target="#models-wrap" method="post">
       <input type="hidden" name="csrf_token" value="{{ csrf }}">
       <input type="hidden" name="id" value="{{ model.id }}">
-      {% set m = model %}
+      {% set form_values = model_form if model_form and model_form.id == model.id else None %}
+      {% set m = form_values if form_values else model %}
       {% include "partials/model_fields.html" %}
       <button class="btn secondary" type="submit">Save model</button>
     </form>
@@ -40,7 +41,8 @@
 <h3>Add a model</h3>
 <form hx-post="/settings/models" hx-target="#models-wrap" method="post" data-reset>
   <input type="hidden" name="csrf_token" value="{{ csrf }}">
-  {% set m = None %}
+  {% set form_values = model_form if model_form and model_form.id is none else None %}
+  {% set m = form_values %}
   {% include "partials/model_fields.html" %}
   <button class="btn primary" type="submit">Add model</button>
 </form>
