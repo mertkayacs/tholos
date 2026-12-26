@@ -1,6 +1,17 @@
-{% if not running %}
+{% if not running and not queued %}
 <p class="empty">No agent is working right now.</p>
 {% endif %}
+{# Show queued runs here so tasks assigned to paused agents remain visible #}
+{% for run in queued %}
+<div class="card board-card">
+  <p>
+    <span class="badge">Queued</span>
+    <a href="/runs/{{ run.id }}">#{{ run.id }}</a>
+  </p>
+  <p><a href="/agents/{{ run.agent|urlquote }}">{{ run.agent }}</a></p>
+  <p class="small muted">{{ run.trigger }}</p>
+</div>
+{% endfor %}
 {% for run in running %}
 <div class="card board-card">
   <p>

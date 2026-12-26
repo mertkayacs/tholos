@@ -338,9 +338,12 @@ def board_ctx(db) -> dict:
     schedules.sort(key=lambda s: s["next_at"])
     for schedule in schedules:
         schedule["agent"] = names.get(schedule["agent_id"], "?")
-    follow_ups = [
-        r for r in w.list_runs(db, status="queued", limit=50) if r["trigger_kind"] == "follow_up"
-    ]
+
+    # Separate delayed follow-ups from other queued runs so each appears in the correct board lane
+    queued_runs = w.list_runs(db, status="queued", limit=50)
+    follow_ups = [r for r in queued_runs if r["trigger_kind"] == "follow_up"]
+    queued = [r for r in queued_runs if r["trigger_kind"] != "follow_up"]
+
     running = w.list_runs(db, status="running", limit=50)
     for run in running:
         step = db.execute(
@@ -366,6 +369,7 @@ def board_ctx(db) -> dict:
         "follow_ups": follow_ups,
         "running": running,
         "waiting": waiting,
+        "queued": queued,
         "done_runs": done[:12],
         "done_tasks": w.list_tasks(db, status="done", limit=10),
         "has_model": bool(w.list_models(db)),

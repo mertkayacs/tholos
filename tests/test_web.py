@@ -5,6 +5,7 @@ import socket
 import threading
 import time
 import types
+from datetime import timedelta
 from html import escape
 from html.parser import HTMLParser
 from pathlib import Path
@@ -999,6 +1000,56 @@ def test_new_task_calls_worker_wake(client, side):
     assert Worker.instances[-1].wakes >= 1
     tasks = w.list_tasks(side, limit=5)
     assert tasks[0]["title"] == "Look up"
+
+# Assigned tasks for paused agents should remain visible while waiting to run
+def test_board_shows_queued_task_for_paused_agent(client, side):
+    agent_id = seed(side)
+    side.execute("UPDATE agents SET paused=1 WHERE id=?", (agent_id,))
+
+    response = post(
+        client,
+        "/tasks",
+        {"to": "Scout", "title": "Queued task", "details": "Test issue 87"},
+    )
+    assert response.status_code == 200
+
+    runs = w.list_runs(side, status="queued")
+    assert len(runs) == 1
+    run_id = runs[0]["id"]
+    assert runs[0]["trigger_kind"] == "task"
+
+    board = client.get("/")
+    assert board.status_code == 200
+    assert f'href="/runs/{run_id}"' in board.text
+    assert 'href="/agents/Scout"' in board.text
+    assert "Queued" in board.text
+
+
+# Running tasks and delayed follow-ups should stay in their existing board lanes.
+def test_board_keeps_running_and_follow_up_runs_in_their_lanes(client, side):
+    agent_id = seed(side)
+
+    running_id = w.queue_run(side, agent_id, "Running task", "task")
+    side.execute("UPDATE runs SET status='running' WHERE id=?", (running_id,))
+
+    w.queue_run(
+        side, agent_id, "Follow-up task", "follow_up", delay=timedelta(hours=1)
+    )
+    queued_id = w.queue_run(side, agent_id, "Queued task", "task")
+
+    working = client.get("/partials/board/working").text
+    scheduled = client.get("/partials/board/scheduled").text
+
+    assert f'href="/runs/{running_id}"' in working
+    assert "Working" in working
+    assert "Running task" not in scheduled
+
+    assert "Queued task" in working
+    assert f'href="/runs/{queued_id}"' in working
+    assert "Queued task" not in scheduled
+
+    assert "Follow-up task" in scheduled
+    assert "Follow-up task" not in working
 
 
 def _approval(side_db, kind="approve"):
