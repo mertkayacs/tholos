@@ -1161,10 +1161,22 @@ async def model_test(request: Request) -> Response:
                 json=payload,
                 headers=headers,
             )
-        if response.status_code >= 400:
+        if not 200 <= response.status_code < 300:
             ok, message = False, f"HTTP {response.status_code}: {response.text[:200]}"
         else:
-            ok, message = True, f"The model replied in {time.monotonic() - start:.1f}s."
+            try:
+                data = response.json()
+            except ValueError:
+                ok, message = False, "The endpoint did not return valid JSON."
+            else:
+                try:
+                    content = data["choices"][0]["message"]["content"]
+                except (KeyError, IndexError, TypeError):
+                    content = None
+                if not isinstance(content, str) or not content.strip():
+                    ok, message = False, "Invalid chat-completions response: no text content."
+                else:
+                    ok, message = True, f"The model replied in {time.monotonic() - start:.1f}s."
     except httpx.HTTPError as exc:
         ok, message = False, str(exc)
     result = {"id": model["id"], "ok": ok, "message": message}
