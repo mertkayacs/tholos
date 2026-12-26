@@ -324,8 +324,7 @@ def wake(request: Request) -> None:
 def _save_error(exc: Exception, noun: str, name: str) -> str:
     # A UNIQUE name conflict is a form error, like the other validation paths.
     if isinstance(exc, sqlite3.IntegrityError):
-        article = "An" if noun[:1].lower() in "aeiou" else "A"
-        return f"{article} {noun} named {name!r} already exists."
+        return f"A {noun} named {name!r} already exists."
     return str(exc)
 
 
