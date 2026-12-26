@@ -1,5 +1,38 @@
 # Changelog
 
+## [0.4.0](https://github.com/mertkayacs/tholos/compare/v0.3.0...v0.4.0) (2026-12-26)
+
+
+### Features
+
+* **web:** add workspace search page ([#65](https://github.com/mertkayacs/tholos/issues/65)) ([0944af5](https://github.com/mertkayacs/tholos/commit/0944af56a8ea21eaddc8286560c5dd8d3b94d34b))
+* **web:** refresh active run pages via SSE ([#93](https://github.com/mertkayacs/tholos/issues/93)) ([4cd2e96](https://github.com/mertkayacs/tholos/commit/4cd2e96b545bf8bb3c767de4762702e338d25192))
+* **web:** support CSV imports into existing tables ([#64](https://github.com/mertkayacs/tholos/issues/64)) ([d7adc87](https://github.com/mertkayacs/tholos/commit/d7adc8733ec776f089dbed06ac8a54e8a65a4f59))
+
+
+### Bug Fixes
+
+* **board:** keep stopped runs in the done lane ([#77](https://github.com/mertkayacs/tholos/issues/77)) ([2db69af](https://github.com/mertkayacs/tholos/commit/2db69af21b8a875b233da59db6a53404c0514976))
+* **cli:** create missing parent folders for --out ([#63](https://github.com/mertkayacs/tholos/issues/63)) ([d95d803](https://github.com/mertkayacs/tholos/commit/d95d803c12ce8c1835eea50a5e27ab97cb9a88e3))
+* **notes:** show saved bodies in recent versions ([#76](https://github.com/mertkayacs/tholos/issues/76)) ([66ec6d9](https://github.com/mertkayacs/tholos/commit/66ec6d922dd4d250ab39817c4bf3dd9c61e80f33))
+* Preserve model and tool choices after agent creation errors [#70](https://github.com/mertkayacs/tholos/issues/70) ([#97](https://github.com/mertkayacs/tholos/issues/97)) ([c074d42](https://github.com/mertkayacs/tholos/commit/c074d42879f050a362d308d3c853fc62cb0fce53))
+* **settings:** validate model test response before reporting success ([#104](https://github.com/mertkayacs/tholos/issues/104)) ([d9f5a34](https://github.com/mertkayacs/tholos/commit/d9f5a3406efeaff90e3ad0dcfff8835c011050f8))
+* **tables:** reject stale row deletions ([#85](https://github.com/mertkayacs/tholos/issues/85)) ([fcf5613](https://github.com/mertkayacs/tholos/commit/fcf5613f620b1c01cdbb8f66aa9dfea1f782f6bb))
+* **web:** align and style CSV upload controls ([#66](https://github.com/mertkayacs/tholos/issues/66)) ([03d5ec8](https://github.com/mertkayacs/tholos/commit/03d5ec8a80bac9591db8b4d3098431e4dd59ecfe))
+* **web:** name the memory in each delete button ([#86](https://github.com/mertkayacs/tholos/issues/86)) ([6a3d55e](https://github.com/mertkayacs/tholos/commit/6a3d55e69a55fa5a43a006f35c89995f16aa3c89))
+* **web:** preserve literal markdown in inline code spans ([#74](https://github.com/mertkayacs/tholos/issues/74)) ([928dc35](https://github.com/mertkayacs/tholos/commit/928dc350f19f67e26d1bd37281a6697fc4671a97))
+* **web:** preserve model values after validation errors ([#102](https://github.com/mertkayacs/tholos/issues/102)) ([f1bf0a0](https://github.com/mertkayacs/tholos/commit/f1bf0a006f7ca33ab4113fbd0381f550e101ee81))
+* **web:** preserve schedule values after validation errors ([#105](https://github.com/mertkayacs/tholos/issues/105)) ([a2dc907](https://github.com/mertkayacs/tholos/commit/a2dc9074da80b1cdbc05d3db9a7ba13e29bfbb4a))
+* **web:** refresh the note preview after saving ([#73](https://github.com/mertkayacs/tholos/issues/73)) ([72ce25b](https://github.com/mertkayacs/tholos/commit/72ce25b91e5305c169426010c8115bda11c17645))
+* **web:** use the saved timeout when testing a model ([#103](https://github.com/mertkayacs/tholos/issues/103)) ([3abd2bb](https://github.com/mertkayacs/tholos/commit/3abd2bb67e2d3555b2a3360c979fc4e3c31fa3e1))
+* **workspace:** prevent stopping completed runs ([#92](https://github.com/mertkayacs/tholos/issues/92)) ([2136ad3](https://github.com/mertkayacs/tholos/commit/2136ad3dbad5911ee5825c28a3f43652de56a0c8))
+
+
+### Documentation
+
+* **contributing:** welcome big pull requests ([d5f4de0](https://github.com/mertkayacs/tholos/commit/d5f4de0e703e8f2740597839344970c4cc95863f))
+* **readme:** explain how Telegram assigns tasks to agents ([#98](https://github.com/mertkayacs/tholos/issues/98)) ([4cf8d2a](https://github.com/mertkayacs/tholos/commit/4cf8d2af9bf922924f3f4dca69e52a3562196677))
+
 ## [0.3.0](https://github.com/mertkayacs/tholos/compare/v0.2.0...v0.3.0) (2026-12-19)
 
 
