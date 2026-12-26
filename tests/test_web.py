@@ -139,6 +139,24 @@ def post(client, url, data=None, headers=None, files=None):
     )
 
 
+def model_inputs(html, suffix):
+    return {
+        attrs["name"]: attrs
+        for tag, attrs in TemplateHTML(html).elements
+        if tag == "input" and attrs.get("id", "").endswith(f"-{suffix}")
+    }
+
+
+def selected_model_mode(html, suffix):
+    start = html.index(f'<select id="model-mode-{suffix}"')
+    end = html.index("</select>", start)
+    return [
+        attrs["value"]
+        for tag, attrs in TemplateHTML(html[start:end]).elements
+        if tag == "option" and "selected" in attrs
+    ]
+
+
 def put(client, url, data=None):
     return client.put(
         url,
@@ -254,6 +272,83 @@ def test_model_temperature_rejects_invalid_values(client, side, temperature):
     assert w.list_models(side) == []
 
 
+@pytest.mark.parametrize(
+    ("invalid_field", "invalid_value"),
+    [
+        ("temperature", "not-a-temperature"),
+        ("max_tokens", "many"),
+        ("timeout", "later"),
+    ],
+)
+def test_invalid_model_add_keeps_submitted_values_without_api_key(
+    client, side, invalid_field, invalid_value
+):
+    values = {
+        "name": "Draft model",
+        "base_url": "https://models.example/v1",
+        "model": "draft-chat",
+        "json_mode": "object",
+        "temperature": "0.7",
+        "max_tokens": "1024",
+        "timeout": "45.5",
+        "api_key": "submitted-add-secret",
+    }
+    values[invalid_field] = invalid_value
+
+    response = post(client, "/settings/models", values)
+
+    assert response.status_code == 200
+    assert "must be numbers" in response.text
+    assert w.list_models(side) == []
+    inputs = model_inputs(response.text, "new")
+    for field in ("name", "base_url", "model", "temperature", "max_tokens", "timeout"):
+        assert inputs[field]["value"] == values[field]
+    assert inputs[invalid_field]["type"] == "text"
+    assert selected_model_mode(response.text, "new") == ["object"]
+    assert inputs["api_key"].get("value", "") == ""
+    assert values["api_key"] not in response.text
+
+
+def test_invalid_model_edit_keeps_attempted_values_and_masks_saved_key(client, side):
+    saved_values = {
+        "name": "Saved model",
+        "base_url": "https://models.example/v1",
+        "model": "saved-chat",
+        "json_mode": "schema",
+        "temperature": "0.2",
+        "max_tokens": "512",
+        "timeout": "120",
+        "api_key": "saved-tholos-key-1234",
+    }
+    assert post(client, "/settings/models", saved_values).status_code == 200
+    saved = w.list_models(side)[0]
+
+    attempted = {
+        "id": str(saved["id"]),
+        "name": "Edited draft",
+        "base_url": "https://edited.example/v1",
+        "model": "edited-chat",
+        "json_mode": "none",
+        "temperature": "not-a-temperature",
+        "max_tokens": "2048",
+        "timeout": "75.5",
+        "api_key": "submitted-edit-secret",
+    }
+    response = post(client, "/settings/models", attempted)
+
+    assert response.status_code == 200
+    assert "must be numbers" in response.text
+    assert w.get_model(side, saved["id"]) == saved
+    inputs = model_inputs(response.text, str(saved["id"]))
+    for field in ("name", "base_url", "model", "temperature", "max_tokens", "timeout"):
+        assert inputs[field]["value"] == attempted[field]
+    assert selected_model_mode(response.text, str(saved["id"])) == ["none"]
+    assert inputs["api_key"].get("value", "") == ""
+    assert inputs["api_key"]["placeholder"] == "Saved (····1234)"
+    assert saved_values["api_key"] not in response.text
+    assert attempted["api_key"] not in response.text
+
+
 @pytest.mark.parametrize("temperature", ["0", "1.5"])
 def test_model_temperature_save_and_preserve_on_error(client, side, temperature):
     values = {
@@ -267,6 +362,7 @@ def test_model_temperature_save_and_preserve_on_error(client, side, temperature)
     assert response.status_code == 200
     assert "Invalid model settings" in response.text
     assert w.get_model(side, saved["id"]) == saved
+    assert model_inputs(response.text, str(saved["id"]))["temperature"]["value"] == "-1"
 
 
 def test_duplicate_table_shows_form_error(client, side):
