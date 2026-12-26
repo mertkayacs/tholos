@@ -1169,11 +1169,15 @@ async def model_test(request: Request) -> Response:
             except ValueError:
                 ok, message = False, "The endpoint did not return valid JSON."
             else:
-                try:
-                    content = data["choices"][0]["message"]["content"]
-                except (KeyError, IndexError, TypeError):
-                    content = None
-                if not isinstance(content, str) or not content.strip():
+                choices = data.get("choices") if isinstance(data, dict) else None
+                choice = choices[0] if isinstance(choices, list) and choices else None
+                model_message = choice.get("message") if isinstance(choice, dict) else None
+                content = model_message.get("content") if isinstance(model_message, dict) else None
+                if (
+                    not isinstance(model_message, dict)
+                    or "content" not in model_message
+                    or (content is not None and not isinstance(content, str))
+                ):
                     ok, message = False, "Invalid chat-completions response: no text content."
                 else:
                     ok, message = True, f"The model replied in {time.monotonic() - start:.1f}s."
