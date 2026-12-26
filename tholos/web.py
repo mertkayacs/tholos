@@ -274,6 +274,7 @@ templates.env.filters["localtime"] = _localtime
 templates.env.filters["urlquote"] = lambda value: quote(str(value), safe="")
 templates.env.filters["md"] = markdown
 templates.env.globals["tool_names"] = sorted(tools.SPECS)
+templates.env.globals["default_tools"] = tools.DEFAULT_TOOLS
 
 
 def db_of(request: Request):

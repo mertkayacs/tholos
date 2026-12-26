@@ -1,5 +1,6 @@
 import inspect
 import json
+import re
 import socket
 import threading
 import time
@@ -13,7 +14,7 @@ import pytest
 import uvicorn
 
 from tholos import db as db_module
-from tholos import web
+from tholos import tools, web
 from tholos import workspace as w
 
 runner_stub = types.SimpleNamespace(calls=[])
@@ -380,6 +381,49 @@ def test_duplicate_agent_shows_form_error(client, side):
     assert response.status_code == 200
     assert "already exists" in response.text
     assert len(w.list_agents(side)) == 1
+
+
+def _checked_tools(html):
+
+    # Checkboxes are rendered across lines, so allow whitespace before "checked".
+    return {
+        tool
+        for tool in tools.SPECS
+        if re.search(rf'value="{tool}"\s+checked>', html)
+    }
+
+
+def test_agent_create_preserves_submitted_values_on_error(client, side):
+    model_id = w.save_model(
+        side, None, "Test Model", "http://127.0.0.1:11434/v1", "test-model"
+        , None, "schema", 0.2, 512
+    )
+
+    agent_name = "Test Agent"
+    agnet_tools = ["ask", "finish"] # Includes a non default tool
+
+    # Seed a same-named agent so the create fails with a duplicate-name error.
+    w.save_agent(side, None, agent_name, "Existing agent", model_id, ["table_read"])
+
+    response = post(client, "/agents", {
+        "name": agent_name,
+        "role": "Test role",
+        "model_id": str(model_id),
+        "max_steps": "12",
+        "tools": agnet_tools, # Includes a non default tool
+    })
+
+    assert response.status_code == 200
+    assert "already exists" in response.text
+    # The submitted model stays selected...
+    assert f'<option value="{model_id}" selected>' in response.text
+    # ...and the submitted tools stay checked, even ones no default includes.
+    assert _checked_tools(response.text) == {agnet_tools[0], agnet_tools[1]}
+
+    # A fresh `/agents/new` form keeps the current default tool selection.
+    response = client.get("/agents/new")
+    assert response.status_code == 200
+    assert _checked_tools(response.text) == set(tools.DEFAULT_TOOLS)
 
 
 def test_duplicate_model_shows_form_error(client, side):

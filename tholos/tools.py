@@ -69,6 +69,9 @@ DESCRIPTIONS = {
     "finish": "finish(summary): end the run with a summary.",
 }
 
+# Tools pre-checked on the new-agent web form; exposed to templates by web.py.
+DEFAULT_TOOLS = ["table_read", "note_read", "search", "finish"]
+
 
 def schemas(names: list[str], db: w.DB | None = None) -> dict[str, dict]:
     result = {name: SPECS[name] for name in sorted(names)}
