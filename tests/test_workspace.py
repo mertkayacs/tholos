@@ -189,6 +189,67 @@ def test_tasks_runs_waiting_and_events(db):
     assert next(t for t in w.list_tasks(db) if t["id"] == tid)["agent_id"] is None
 
 
+@pytest.mark.parametrize(
+    ("status", "changed"),
+    [
+        ("queued", True),
+        ("running", True),
+        ("waiting", True),
+        ("done", False),
+        ("failed", False),
+        ("stopped", False),
+    ],
+)
+def test_stop_run_changes_only_active_runs(db, status, changed):
+    aid = agent(db)
+    rid = w.queue_run(db, aid, "trigger", "message")
+    db.execute(
+        "UPDATE runs SET status=?, fence=3, lease_until=? WHERE id=?", (status, now(), rid)
+    )
+    step_id = db.execute(
+        "INSERT INTO steps(run_id,n,thought,tool,args,result,status,ms,created_at) "
+        "VALUES(?,1,'t','web_fetch','{}','{}','waiting',0,?)",
+        (rid, now()),
+    ).lastrowid
+    approval_id = db.execute(
+        "INSERT INTO approvals(run_id,step_id,agent_id,kind,tool,args,args_hash,preview,"
+        "created_at) "
+        "VALUES(?,?,?,'approve','web_fetch','{}','h','fetch a page',?)",
+        (rid, step_id, aid, now()),
+    ).lastrowid
+
+    def approval():
+        return dict(db.execute("SELECT * FROM approvals WHERE id=?", (approval_id,)).fetchone())
+
+    before_run = w.get_run(db, rid)
+    before_approval = approval()
+    before_events = w.events_since(db, 0)
+
+    result = w.stop_run(db, rid)
+    if changed:
+        run = w.get_run(db, rid)
+        assert run["status"] == "stopped"
+        assert run["fence"] == 4 and run["lease_until"] is None and run["ended_at"]
+        assert approval()["status"] == "cancelled" and approval()["decided_at"]
+        new_events = w.events_since(db, 0)[len(before_events):]
+        assert [(e["kind"], e["ref"], e["text"]) for e in new_events] == [
+            ("run", str(rid), "Run stopped")
+        ]
+    else:
+        assert w.get_run(db, rid) == before_run
+        assert approval() == before_approval
+        assert w.events_since(db, 0) == before_events
+
+    assert result is changed
+    stopped = w.get_run(db, rid)
+    stopped_approval = approval()
+    stopped_events = w.events_since(db, 0)
+    assert w.stop_run(db, rid) is False
+    assert w.get_run(db, rid) == stopped
+    assert approval() == stopped_approval
+    assert w.events_since(db, 0) == stopped_events
+
+
 def test_rows_history_conflicts_fts_atomicity(db):
     w.create_table(db, "leads", ["title", "score"], "you")
     row_id = w.add_rows(db, "leads", [{"title": "sparrow"}], "Scout")[0]
@@ -227,6 +288,25 @@ def test_rows_history_conflicts_fts_atomicity(db):
             call()
     with pytest.raises(sqlite3.IntegrityError):
         w.create_table(db, "leads", ["a"], "you")
+
+
+def test_delete_row_checks_expected_version(db):
+    w.create_table(db, "leads", ["title"], "you")
+    row_id = w.add_rows(db, "leads", [{"title": "sparrow"}], "you")[0]
+    current = w.update_row(db, "leads", row_id, {"title": "finch"}, "Scout")
+    history = w.recent_changes(db, "row", row_id)
+
+    with pytest.raises(w.Conflict) as error:
+        w.delete_row(db, "leads", row_id, "you", expected_version=1)
+    assert error.value.current == current
+    assert w.get_table(db, "leads")["rows"] == [current]
+    assert w.search(db, "finch")[0]["ref"] == str(row_id)
+    assert w.recent_changes(db, "row", row_id) == history
+
+    w.delete_row(db, "leads", row_id, "you", expected_version=current["version"])
+    assert w.get_table(db, "leads")["rows"] == []
+    assert w.search(db, "finch") == []
+    assert w.recent_changes(db, "row", row_id)[0]["after"]["deleted"] == 1
 
 
 def test_notes(db):

@@ -348,8 +348,10 @@ def board_ctx(db) -> dict:
             "SELECT thought, tool FROM steps WHERE run_id=? ORDER BY n DESC LIMIT 1", (run["id"],)
         ).fetchone()
         run["step"] = dict(step) if step else None
-    done = w.list_runs(db, status="done", limit=10) + [
-        r for r in w.list_runs(db, status="failed", limit=10)
+    done = [
+        run
+        for status in ("done", "failed", "stopped")
+        for run in w.list_runs(db, status=status, limit=12)
     ]
     done.sort(key=lambda r: r["id"], reverse=True)
     waiting = w.list_waiting(db)
@@ -691,12 +693,21 @@ def _run_ctx(db, run: dict) -> dict:
         )
         seconds = max(0, int((end - begin).total_seconds()))
         duration = f"{seconds // 60}m {seconds % 60:02d}s" if seconds >= 60 else f"{seconds}s"
-    return {"run": run, "duration": duration}
+    return {
+        "run": run,
+        "duration": duration,
+        "active": run["status"] in ("queued", "running", "waiting"),
+    }
 
 
 async def run_page(request: Request) -> Response:
     run = _run_or_404(request)
     return render(request, "run.html", page="board", **_run_ctx(db_of(request), run))
+
+
+async def run_partial(request: Request) -> Response:
+    run = _run_or_404(request)
+    return render(request, "partials/run_content.html", **_run_ctx(db_of(request), run))
 
 
 async def run_export(request: Request) -> Response:
@@ -711,11 +722,12 @@ async def run_export(request: Request) -> Response:
 async def run_stop(request: Request) -> Response:
     db = db_of(request)
     run = _run_or_404(request)
-    w.stop_run(db, run["id"])
-    wake(request)
+    changed = w.stop_run(db, run["id"])
+    if changed:
+        wake(request)
     return toast(
         render(request, "partials/run_header.html", **_run_ctx(db, w.get_run(db, run["id"]))),
-        "Run stopped.",
+        "Run stopped." if changed else "Run already finished.",
     )
 
 
@@ -901,8 +913,14 @@ async def table_cell_edit(request: Request) -> Response:
 async def table_row_delete(request: Request) -> Response:
     db = db_of(request)
     name = request.path_params["name"]
+    form = await request.form()
     try:
-        w.delete_row(db, name, int(request.path_params["row_id"]), "you")
+        w.delete_row(
+            db, name, int(request.path_params["row_id"]), "you",
+            expected_version=_int_or(form, "expected_version"),
+        )
+    except w.Conflict:
+        return _grid(request, name, conflict=True)
     except ValueError as exc:
         return _grid(request, name, error=str(exc))
     return _grid(request, name)
@@ -1315,6 +1333,7 @@ routes = [
     Route("/favicon.ico", favicon),
     Route("/partials/board/{lane}", board_lane),
     Route("/partials/activity", activity_rows),
+    Route("/partials/runs/{id}", run_partial),
     Route("/partials/tables/{name}/grid", table_grid),
     Route("/partials/notes/{title:path}/editor", note_editor),
     Route("/tasks", task_new, methods=["POST"]),

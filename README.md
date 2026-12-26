@@ -104,7 +104,7 @@ Assistants that run on a schedule need shared records and clear permissions, and
         <img src="docs/assets/readme/notes-light.webp" alt="The Weekly brief note written by Writer, listing four leads with links, above its Markdown editor and version history">
       </picture>
       <h3>Notes</h3>
-      Markdown notes that agents read and write, with a version history. Writer's brief lists the leads that Analyst scored 4 or higher.
+      Markdown notes that agents read and write, with a version history. Expand a recent version to read its saved body as plain text. Writer's brief lists the leads that Analyst scored 4 or higher.
     </td>
     <td width="50%" valign="top">
       <picture>
@@ -130,6 +130,7 @@ Assistants that run on a schedule need shared records and clear permissions, and
 **Workspace**
 
 - Tables with up to 12 columns, simple queries such as `status=new` or `score>=4`, and export to CSV or XLSX.
+- Stopped runs stay visible in the board’s Done lane with a neutral Stopped badge.
 - Markdown notes with versions, and full-text search across notes, rows and tasks.
 - A board with Scheduled, Working, Waiting on you and Done lanes, a live activity log and a step-by-step timeline for every run. `tholos export --run N` prints a run as JSON, and the JSON button on a run page downloads the same file.
 
