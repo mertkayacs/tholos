@@ -243,6 +243,26 @@ def test_model_timeout_rejects_invalid_values(client, side, timeout):
     assert "must be numbers" in response.text or "Invalid model settings" in response.text
 
 
+@pytest.mark.parametrize(("fields", "expected"), [({"timeout": "600"}, 600), ({}, 120)])
+def test_model_test_uses_saved_timeout(client, side, monkeypatch, fields, expected):
+    timeouts = []
+    async_client = httpx.AsyncClient
+
+    def fake_client(**kwargs):
+        timeouts.append(kwargs["timeout"])
+        reply = {"choices": [{"message": {"content": "pong"}}]}
+        transport = httpx.MockTransport(lambda _: httpx.Response(200, json=reply))
+        return async_client(transport=transport, **kwargs)
+
+    monkeypatch.setattr(web.httpx, "AsyncClient", fake_client)
+    values = {"name": "Local", "base_url": "http://localhost/v1", "model": "small"}
+    assert post(client, "/settings/models", values | fields).status_code == 200
+    response = post(client, f"/settings/models/{w.list_models(side)[0]['id']}/test")
+    assert response.status_code == 200
+    assert "The model replied in" in response.text
+    assert timeouts == [expected]
+
+
 @pytest.mark.parametrize("temperature", ["-0.1", "nan", "inf", "-inf"])
 def test_model_temperature_rejects_invalid_values(client, side, temperature):
     response = post(client, "/settings/models", {
