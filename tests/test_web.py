@@ -282,6 +282,57 @@ def test_model_test_uses_saved_timeout(client, side, monkeypatch, fields, expect
     assert timeouts == [expected]
 
 
+@pytest.mark.parametrize(
+    ("status", "body", "expected", "ok"),
+    [
+        (200, '{"choices":[{"message":{"content":"pong"}}]}', "The model replied in", True),
+        (200, "not JSON", "The endpoint did not return valid JSON.", False),
+        (200, "{}", "Invalid chat-completions", False),
+        (200, '{"choices":[]}', "Invalid chat-completions", False),
+        (200, '{"choices":null}', "Invalid chat-completions", False),
+        (200, '{"choices":[{}]}', "Invalid chat-completions", False),
+        (200, '{"choices":[{"message":{"content":null}}]}', "Invalid chat-completions", False),
+        (200, '{"choices":[{"message":{"content":""}}]}', "Invalid chat-completions", False),
+        (200, '{"choices":[{"message":{"content":" "}}]}', "Invalid chat-completions", False),
+        (200, '{"choices":[{"message":{"content":42}}]}', "Invalid chat-completions", False),
+        (302, "redirect", "HTTP 302: redirect", False),
+        (401, "unauthorized", "HTTP 401: unauthorized", False),
+    ],
+)
+def test_model_test_validates_response(client, side, monkeypatch, status, body, expected, ok):
+    async_client = httpx.AsyncClient
+
+    def fake_client(**kwargs):
+        transport = httpx.MockTransport(lambda _: httpx.Response(status, text=body))
+        return async_client(transport=transport, **kwargs)
+
+    monkeypatch.setattr(web.httpx, "AsyncClient", fake_client)
+    values = {"name": "Local", "base_url": "http://localhost/v1", "model": "small"}
+    assert post(client, "/settings/models", values).status_code == 200
+    response = post(client, f"/settings/models/{w.list_models(side)[0]['id']}/test")
+    assert response.status_code == 200
+    assert expected in response.text
+    assert ("The model replied in" in response.text) == ok
+
+
+def test_model_test_preserves_transport_error(client, side, monkeypatch):
+    async_client = httpx.AsyncClient
+
+    def fail(request):
+        raise httpx.ConnectError("The endpoint is unreachable", request=request)
+
+    def fake_client(**kwargs):
+        return async_client(transport=httpx.MockTransport(fail), **kwargs)
+
+    monkeypatch.setattr(web.httpx, "AsyncClient", fake_client)
+    values = {"name": "Local", "base_url": "http://localhost/v1", "model": "small"}
+    assert post(client, "/settings/models", values).status_code == 200
+    response = post(client, f"/settings/models/{w.list_models(side)[0]['id']}/test")
+    assert response.status_code == 200
+    assert "The endpoint is unreachable" in response.text
+    assert "The model replied in" not in response.text
+
+
 @pytest.mark.parametrize("temperature", ["-0.1", "nan", "inf", "-inf"])
 def test_model_temperature_rejects_invalid_values(client, side, temperature):
     response = post(client, "/settings/models", {
