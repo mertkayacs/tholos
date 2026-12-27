@@ -1,5 +1,23 @@
 # Changelog
 
+## [0.4.1](https://github.com/mertkayacs/tholos/compare/v0.4.0...v0.4.1) (2026-12-27)
+
+
+### Bug Fixes
+
+* **web:** also show agent form errors beside submit button ([#123](https://github.com/mertkayacs/tholos/issues/123)) ([ef7b322](https://github.com/mertkayacs/tholos/commit/ef7b322450c2526d1d98e270991fe8ebae0d1518))
+* **web:** keep balanced parentheses in Markdown link targets ([#114](https://github.com/mertkayacs/tholos/issues/114)) ([447033c](https://github.com/mertkayacs/tholos/commit/447033c78c5c6178f6370d9bba2b40e2d6e516f2))
+* **web:** keep new-task fields after server validation errors ([#116](https://github.com/mertkayacs/tholos/issues/116)) ([3c2c020](https://github.com/mertkayacs/tholos/commit/3c2c020982d15da7419a228fe0308ea29919fabe))
+* **web:** reject stale model edits after deletion ([#115](https://github.com/mertkayacs/tholos/issues/115)) ([3e8afcf](https://github.com/mertkayacs/tholos/commit/3e8afcf0a7191ee59feb376d12479ec6c48ee62e))
+* **web:** say 'An agent' in duplicate agent error ([#127](https://github.com/mertkayacs/tholos/issues/127)) ([84321f6](https://github.com/mertkayacs/tholos/commit/84321f6bd484973f94be5185b01d921a39fb4c2d))
+* **web:** start fresh SSE streams at latest event ([#118](https://github.com/mertkayacs/tholos/issues/118)) ([3ceec56](https://github.com/mertkayacs/tholos/commit/3ceec564351d542264a3a375445850391fb2611a))
+
+
+### Documentation
+
+* **readme:** drop fixed test count and bump BibTeX version to 0.4.0 ([#122](https://github.com/mertkayacs/tholos/issues/122)) ([5589b17](https://github.com/mertkayacs/tholos/commit/5589b1788e55ead1a910a364fc5f3866983bc4de))
+* **release:** keep README citation version in sync ([#126](https://github.com/mertkayacs/tholos/issues/126)) ([ffc97e1](https://github.com/mertkayacs/tholos/commit/ffc97e13d1659beb9f20a0f91769a24aaada1d76))
+
 ## [0.4.0](https://github.com/mertkayacs/tholos/compare/v0.3.0...v0.4.0) (2026-12-26)
 
 
