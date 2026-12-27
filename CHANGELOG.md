@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.5.0](https://github.com/mertkayacs/tholos/compare/v0.4.1...v0.5.0) (2026-12-27)
+
+
+### Features
+
+* **notes:** restore a previous note version as a new version ([#120](https://github.com/mertkayacs/tholos/issues/120)) ([2283e0b](https://github.com/mertkayacs/tholos/commit/2283e0b879dfbd4de15a30c2caaad9c08974cf75))
+* **web:** add table filtering and sorting controls ([#129](https://github.com/mertkayacs/tholos/issues/129)) ([d8c1b5b](https://github.com/mertkayacs/tholos/commit/d8c1b5b8cc47c0a5b86653037746fabcf07e89fe))
+* **web:** show owner tasks on the board and let the owner mark them done ([#130](https://github.com/mertkayacs/tholos/issues/130)) ([5d7f1dd](https://github.com/mertkayacs/tholos/commit/5d7f1dd92d9ed7be63c3169ecfd65b81924b8ab3))
+
+
+### Bug Fixes
+
+* **web:** preserve board drafts across live refreshes ([#132](https://github.com/mertkayacs/tholos/issues/132)) ([b374d17](https://github.com/mertkayacs/tholos/commit/b374d1749157e6b7f0d86782168f9c4e823c0820))
+
 ## [0.4.1](https://github.com/mertkayacs/tholos/compare/v0.4.0...v0.4.1) (2026-12-27)
 
 
