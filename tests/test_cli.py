@@ -55,12 +55,21 @@ def test_cli_export_table_csv_stdout(db, tmp_path, monkeypatch, capsys):
 
 
 def test_cli_export_table_xlsx_file(db, tmp_path, monkeypatch):
+    import time
+
+    from openpyxl import load_workbook
+
     monkeypatch.setenv("THOLOS_HOME", str(tmp_path))
     w.create_table(db, "prices", ["product", "price"], "you")
     w.add_rows(db, "prices", [{"product": "A", "price": "1"}], "you")
     out = tmp_path / "prices.xlsx"
     cli.main(["export", "--table", "prices", "--format", "xlsx", "--out", str(out)])
-    assert out.read_bytes() == w.export_table(db, "prices", "xlsx")
+    time.sleep(2)
+    book = load_workbook(out, read_only=True, data_only=True)
+    try:
+        assert list(book.active.values) == [("product", "price"), ("A", "1")]
+    finally:
+        book.close()
 
 
 def test_cli_export_table_unknown(db, tmp_path, monkeypatch, capsys):
