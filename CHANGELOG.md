@@ -1,5 +1,22 @@
 # Changelog
 
+## [0.6.0](https://github.com/mertkayacs/tholos/compare/v0.5.0...v0.6.0) (2026-12-31)
+
+
+### Features
+
+* **activity:** filter events by actor and kind ([#137](https://github.com/mertkayacs/tholos/issues/137)) ([cdcc292](https://github.com/mertkayacs/tholos/commit/cdcc2923fb14f875eb24289a09408bce62ebef90)), closes [#43](https://github.com/mertkayacs/tholos/issues/43)
+
+
+### Bug Fixes
+
+* **telegram:** persist question reply mappings across restarts ([#135](https://github.com/mertkayacs/tholos/issues/135)) ([da4462b](https://github.com/mertkayacs/tholos/commit/da4462bc92736f9466100097f75e670e61629fb1)), closes [#133](https://github.com/mertkayacs/tholos/issues/133)
+
+
+### Documentation
+
+* **readme:** document the serve host, port and home options ([#138](https://github.com/mertkayacs/tholos/issues/138)) ([ff6d73d](https://github.com/mertkayacs/tholos/commit/ff6d73df7be551246c665dea5e064efd08df338f))
+
 ## [0.5.0](https://github.com/mertkayacs/tholos/compare/v0.4.1...v0.5.0) (2026-12-27)
 
 
