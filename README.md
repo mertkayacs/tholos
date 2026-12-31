@@ -290,6 +290,22 @@ uv sync --locked
 uv run tholos        # serves http://127.0.0.1:7070
 ```
 
+## Command-line options
+
+`tholos serve` accepts the same options as `tholos` itself:
+
+```sh
+tholos serve --host HOST --port PORT --home HOME
+```
+
+| Option | Default | What it does |
+| --- | --- | --- |
+| `--host HOST` | `127.0.0.1` | The address the server listens on. |
+| `--port PORT` | `7070` | The port the server listens on (1-65535). |
+| `--home HOME` | `~/.tholos` | The workspace directory where Tholos keeps its database and exports. |
+
+For example, `tholos serve --port 8080 --home ~/tholos-work` listens on `http://127.0.0.1:8080` and stores its workspace in `~/tholos-work`.
+
 ## Development
 
 ```sh
